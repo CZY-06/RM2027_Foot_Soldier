@@ -1,5 +1,6 @@
 """One-DAP updater for the paired C boards. SWD on lower, CAN1 to upper."""
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
 import struct
 import subprocess
@@ -10,15 +11,24 @@ import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dap import openocd_command, validate_serial
 import can_update as iap
+from profiles import PROFILES, build_profile
 
 BUILD = iap.BUILD
 OUT = iap.ROOT / ".pio/auto-images"
 ENTER, RUN, CHECK = 0x41555434, 0x52554E34, 0x43484B34
 
 
-def build_pair():
-    iap.build_images("auto_app_")
-    iap.pack(BUILD, OUT, "auto_app_")
+def build_pair(profile="default"):
+    global BUILD, OUT
+    prefix = "auto_app_"
+    if profile == "default":
+        BUILD = iap.BUILD
+        OUT = iap.ROOT / ".pio/auto-images"
+        iap.build_images(prefix)
+    else:
+        BUILD, OUT = build_profile(profile)
+        prefix = "profile_app_"
+    iap.pack(BUILD, OUT, prefix)
     image = iap.load(OUT / "upper.iap")
     if image[0x1f8:0x1fc] != b"AUT4":
         raise ValueError("上板应用不支持自动升级，已停止")
@@ -76,7 +86,7 @@ def setup_upper(dap, image):
         "{error \"Pending install, reset upper before setup\"}; "
         "reset halt; flash write_image erase upper-setup.bin 0x08000000 bin; "
         "verify_image upper-setup.bin 0x08000000 bin; reset run")
-    print("上板安装并校验完成。下一步请用下板 DAP 运行 ./flash single。")
+    print("上板安装并校验完成。下一步请用下板 DAP 运行 ./flash。")
 
 
 def update_upper(port, image):
@@ -108,40 +118,65 @@ def update_upper(port, image):
     print(f"上板应用已响应，CRC32 {crc:08x}", flush=True)
 
 
-def finish_lower(dap):
-    raw = (OUT / "lower-app.bin").read_bytes()
+def finish_application(dap, role):
+    name = role + "-app.bin"
+    raw = (OUT / name).read_bytes()
+    if len(raw) < 512:
+        raise ValueError(f"{role} 应用包缺少头部")
     tag, n, crc = struct.unpack_from("<III", raw)
-    if tag != iap.TAGS["lower"] or len(raw) != 512 + n or zlib.crc32(raw[512:]) != crc:
-        raise ValueError("下板应用包损坏")
-    iap.validate(raw[512:], "lower")
+    if tag != iap.TAGS[role] or len(raw) != 512 + n or zlib.crc32(raw[512:]) != crc:
+        raise ValueError(f"{role} 应用包损坏")
+    iap.validate(raw[512:], role)
+    preflight = guard(role == "upper")
+    if role == "upper":
+        preflight += (
+            "if {[lindex [read_memory 0x080001fc 32 1] 0] != 0x34505542} "
+            "{error \"Upper BUP4 required, run setup before switching profiles\"}; "
+            "if {[lindex [read_memory 0x0808000c 32 1] 0] == 0x31444e50 && "
+            "[lindex [read_memory 0x08080010 32 1] 0] == 0xffffffff} "
+            "{error \"Pending install, reset upper before updating\"}; ")
+    startup_ms = 4200 if role == "upper" else 3200
     # The bootloader is already installed. Never include it in a daily write.
-    swd(dap, guard(False) +
-        "reset halt; set hdr [read_memory 0x08010000 32 3]; "
-        f"if {{[lindex $hdr 0] != {tag:#x} || [lindex $hdr 1] != {n} || "
-        f"[lindex $hdr 2] != {crc:#x}}} {{"
-        "flash write_image erase lower-app.bin 0x08010000 bin"
-        "} else {echo LOWER_ALREADY_CURRENT}; "
-        "verify_image lower-app.bin 0x08010000 bin; reset run; sleep 3200; "
+    # Header equality alone cannot detect an interrupted previous SWD write.
+    swd(dap, preflight +
+        "reset halt; set current 0; set hdr [read_memory 0x08010000 32 3]; "
+        f"if {{[lindex $hdr 0] == {tag:#x} && [lindex $hdr 1] == {n} && "
+        f"[lindex $hdr 2] == {crc:#x}}} {{"
+        f"set current [expr {{![catch {{verify_image {name} 0x08010000 bin}}]}}]"
+        "}; if {$current} {echo " + role.upper() + "_ALREADY_CURRENT} else {"
+        f"flash write_image erase {name} 0x08010000 bin"
+        "}; "
+        f"verify_image {name} 0x08010000 bin; reset run; sleep {startup_ms}; "
         "if {[lindex [read_memory 0xe000ed08 32 1] 0] != 0x08010200} "
-        "{error \"Lower application did not start\"}")
-    print(f"下板应用校验完成，已跳转，CRC32 {crc:08x}")
+        "{error \"Application did not start\"}")
+    label = "上板" if role == "upper" else "下板"
+    print(f"{label}应用校验完成，已跳转，CRC32 {crc:08x}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def finish_lower(dap):
+    finish_application(dap, "lower")
+
+
+def run():
+    parser = argparse.ArgumentParser(
+        description="单 DAP 双板升级：电脑连接下板，SWD 更新下板，经 CAN1 更新上板。",
+        epilog="双 DAP 裸机烧录使用 ./flash dual --help，手动升级使用 ./flash manual --help。",
+    )
     parser.add_argument("action", nargs="?", default="update",
                         choices=("setup", "update", "check", "select-lower"),
-                        help="update 日常升级，check 仅构建，setup 迁移上板，select-lower 记住下板 DAP。普通版使用 ./flash single manual --help")
+                        help="update 日常升级（默认），check 仅构建，setup 迁移上板，select-lower 记住下板 DAP")
     parser.add_argument("--serial", help="CMSIS-DAP serial number")
+    parser.add_argument("--profile", choices=("default", *PROFILES), default="default",
+                        help="选择联调或模块测试固件，两板应用均保留分区引导")
     args = parser.parse_args()
     config = iap.ROOT / ".flash-lower"
     if args.action == "select-lower":
         from serial.tools.list_ports import comports
         dap = probe(comports(), args.serial)
         config.write_text(dap.serial_number + "\n")
-        print(f"已保存下板 DAP {dap.serial_number}，日常运行 ./flash single")
+        print(f"已保存下板 DAP {dap.serial_number}，日常运行 ./flash")
         return
-    image = build_pair()
+    image = build_pair(args.profile)
     if args.action == "check":
         return
     import serial
@@ -159,6 +194,25 @@ def main():
         swd(dap, guard(False) + "reset run")
         update_upper(port, image)
     finish_lower(dap)
+
+
+@contextmanager
+def upgrade_lock():
+    import fcntl
+
+    lock = iap.ROOT / ".pio/flash.lock"
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise OSError("已有单 DAP 构建或升级在运行，请等待其完成") from exc
+        yield
+
+
+def main():
+    with upgrade_lock():
+        run()
 
 
 if __name__ == "__main__":

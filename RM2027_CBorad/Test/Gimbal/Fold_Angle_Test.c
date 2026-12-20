@@ -9,6 +9,7 @@
 #include "Shoot/Friction_Wheels.h"
 #endif
 #include "Board_Config.h"
+#include "Upper_Board/Upper_Motor_Config.h"
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -39,7 +40,7 @@
 #define REQUIRED_PARAMETERS 31U           /*!< 参数就绪掩码，位 0～4 分别对应模式、PMAX、VMAX、TMAX、TIMEOUT。 */
 
 #ifndef RM2027_FOLD_LEVEL_CLEARANCE_RAD
-#define RM2027_FOLD_LEVEL_CLEARANCE_RAD (-1.0300f) /*!< 颈部折叠目标兼实测让位边界，rad。 */
+#define RM2027_FOLD_LEVEL_CLEARANCE_RAD UPPER_NECK_FOLD_CALIBRATION_RAD /*!< 默认折叠目标和让位边界，rad。 */
 #endif
 #define ORIGINAL_FOLD_LIMIT_RAD (-0.958f) /*!< 原机构折叠位置，配置的让位边界须位于其升起侧。 */
 #define LEVEL_FOLD_LEAD_RAD 0.05f         /*!< 折叠时颈部沿目标方向先行的最大要求，rad。 */
@@ -70,7 +71,7 @@ void FoldAngle_StructInit(FoldAngle_InitTypeDef *config)
 {
   if (config == NULL) return;
   *config = (FoldAngle_InitTypeDef){
-    .FoldRad = RM2027_FOLD_LEVEL_CLEARANCE_RAD, .RaisedRad = -2.040f, .Kp = 1.5f,
+    .FoldRad = RM2027_FOLD_LEVEL_CLEARANCE_RAD, .RaisedRad = UPPER_NECK_RAISED_RAD, .Kp = 1.5f,
     .VelocityLimit = 0.90f, .MotorKd = 5.0f, .PositionTolerance = 0.05f,
     .Ki = 0.30f, .IntegralLimit = 0.06f
   };
@@ -80,7 +81,6 @@ void FoldAngle_StructInit(FoldAngle_InitTypeDef *config)
 #include "DM_J4310_2EC_Driver.h"
 #include "PID.h"
 #include "Common/CAN_Tx.h"
-#include "Upper_Board/Upper_Motor_Config.h"
 
 static DMJ4310_HandleTypeDef motor;
 static DMJ4310_HandleTypeDef pitch;

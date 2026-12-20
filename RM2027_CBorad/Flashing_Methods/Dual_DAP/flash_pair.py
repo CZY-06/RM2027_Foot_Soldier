@@ -1,14 +1,17 @@
-"""默认用两只 CMSIS-DAP 分别经 SWD 更新底盘下板和云台上板。"""
+"""使用两只 CMSIS-DAP 分别经 SWD 更新底盘下板和云台上板。"""
 import argparse
 from pathlib import Path
 import re
 import subprocess
 import sys
+from types import SimpleNamespace
 
 METHODS = Path(__file__).resolve().parents[1]
 ROOT = METHODS.parent
 sys.path.insert(0, str(METHODS))
 from dap import openocd_command, validate_serial
+sys.path.insert(0, str(METHODS / "Single_DAP"))
+import auto
 
 # 已按物理接线核对的 USB 序列号。换探针时可在命令行覆盖。
 LOWER_SERIAL = "507874000034"
@@ -60,7 +63,7 @@ def program_pair(lower_serial, upper_serial):
         raise ValueError("上下板必须指定两只不同的 DAP")
     for role, serial in probes.items():
         if installed_layout(serial, role):
-            raise ValueError(f"{role}: 已安装单 DAP 引导，已停止 SWD 裸机写入。保留引导请显式使用 ./flash single")
+            raise ValueError(f"{role}: 已安装单 DAP 引导，已停止 SWD 裸机写入。请使用 ./flash 更新两板应用")
     images = build_pair()
     if any(not image.is_file() for image in images.values()):
         raise OSError("未找到本次构建的两块板的 ELF，请检查 PlatformIO 的 build_dir")
@@ -71,14 +74,37 @@ def program_pair(lower_serial, upper_serial):
         print(f"{role} 校验并复位完成", flush=True)
 
 
+def program_partitioned(lower_serial, upper_serial, profile):
+    probes = {"lower": validate_serial(lower_serial), "upper": validate_serial(upper_serial)}
+    if lower_serial == upper_serial:
+        raise ValueError("上下板必须指定两只不同的 DAP")
+    with auto.upgrade_lock():
+        for role, serial in probes.items():
+            expected = b"BLO2" if role == "lower" else b"BUP4"
+            if installed_layout(serial, role) != expected:
+                raise ValueError(f"{role}: 需要配套分区引导 {expected.decode()}，请先安装或恢复")
+        auto.build_pair(profile)
+        for role in ("upper", "lower"):
+            print(f"{role} · DAP {probes[role]}", flush=True)
+            auto.finish_application(SimpleNamespace(serial_number=probes[role]), role)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, epilog="单 DAP 使用 ./flash single --help。")
+    parser = argparse.ArgumentParser(description=__doc__, epilog="单 DAP 使用 ./flash --help。")
     parser.add_argument("action", nargs="?", choices=("update", "check"), default="update")
     parser.add_argument("--lower-serial", default=LOWER_SERIAL, help="下板 DAP 序列号")
     parser.add_argument("--upper-serial", default=UPPER_SERIAL, help="上板 DAP 序列号")
+    parser.add_argument("--profile", choices=("default", *auto.PROFILES),
+                        help="保留分区引导，使用与单 DAP 相同的测试或联调方案")
     args = parser.parse_args()
     if args.action == "check":
-        build_pair()
+        if args.profile is None:
+            build_pair()
+        else:
+            with auto.upgrade_lock():
+                auto.build_pair(args.profile)
+    elif args.profile is not None:
+        program_partitioned(args.lower_serial, args.upper_serial, args.profile)
     else:
         program_pair(args.lower_serial, args.upper_serial)
 

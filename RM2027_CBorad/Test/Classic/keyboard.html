@@ -29,6 +29,9 @@ aside{border-left:1px solid #d9e1e6;padding-left:2rem}
 <h2>板端回传</h2>
 <p>最近 6 行。src=2 表示键盘驾驶，src=3 表示单轮测试。targetRPM 为目标转子转速，rpm 为反馈。</p>
 <pre id="feedback">等待串口连接</pre>
+<h2>航向回传</h2>
+<p>最近 6 条 HEAD。branch 为航向控制状态，targetRate 为目标角速度，recapture 为航向重捕次数。</p>
+<pre id="headingFeedback">等待串口连接</pre>
 </section>
 <aside>
 <h2>本次测试前 6 行</h2>
@@ -51,12 +54,15 @@ let pendingAction = '';
 let testCapture = null;
 async function readFeedback() {
   const output = document.querySelector('#feedback');
+  const headingOutput = document.querySelector('#headingFeedback');
   const lines = [];
+  const headingLines = [];
   let partial = '';
   const decoder = new TextDecoder();
   const activeReader = port.readable.getReader();
   reader = activeReader;
   output.textContent = '等待 C 板回传…';
+  headingOutput.textContent = '等待 HEAD 回传…';
   try {
     while (true) {
       const {value, done} = await activeReader.read();
@@ -77,6 +83,11 @@ async function readFeedback() {
           }
         }
         if (/^SINGLE /.test(row)) document.querySelector('#singleFeedback').textContent = row.trim();
+        if (/^HEAD /.test(row)) {
+          headingLines.push(row.trim());
+          if (headingLines.length > 6) headingLines.shift();
+          headingOutput.textContent = headingLines.join('\n');
+        }
       }
       if (lines.length > 6) lines.splice(0, lines.length - 6);
       if (lines.length) output.textContent = lines.join('\n');

@@ -15,11 +15,10 @@
 
 #if RM2027_BOARD_ROLE == RM2027_ROLE_UPPER
 
-#define FOLD_MOTOR_CAN_ID       UPPER_FOLD_CAN_ID  /*!< 折叠轴观察测试使用的电机 ID，取自上板配置。 */
 #define FOLD_MOTOR_MASTER_ID    UPPER_FOLD_MASTER_ID  /*!< 折叠轴反馈帧的 CAN 标准 ID，取自上板配置。 */
 #define PITCH_MOTOR_MASTER_ID   UPPER_PITCH_MASTER_ID  /*!< 俯仰轴反馈帧的 CAN 标准 ID，取自上板配置。 */
 #define FEEDBACK_TIMEOUT_MS   100U        /*!< 云台电机反馈的有效时限（ms），超时标记为离线。 */
-#define QUERY_PERIOD_MS        20U        /*!< 轮询折叠轴和俯仰轴 PMAX 的间隔（ms），交替查询两轴。 */
+#define QUERY_PERIOD_MS        20U        /*!< 每 20 ms 查询一个轴的位置和 PMAX。 */
 #define REPORT_PERIOD_MS      200U        /*!< 云台观测结果的上报间隔（ms），每次上报一个轴。 */
 
 volatile Gimbal_FoldFeedbackTypeDef gimbal_fold_feedback;
@@ -30,11 +29,13 @@ static UART_HandleTypeDef *testUART;
 static UpperGimbal_HandleTypeDef motors;
 static uint32_t lastQueryTick;
 static uint32_t lastReportTick;
-#if RM2027_BOARD_ROLE == RM2027_ROLE_UPPER
 static uint16_t previousRaw[2];
 static uint8_t haveBaseline[2];
+#if !defined(RM2027_GIMBAL_RELAY)
+static uint32_t statusQueued[2];
+static uint32_t pmaxQueued[2];
+static char reportLine[384];
 #endif
-static char reportLine[256];
 
 HAL_StatusTypeDef Gimbal_TestInit(CAN_HandleTypeDef *can, UART_HandleTypeDef *uart)
 {
@@ -43,7 +44,7 @@ HAL_StatusTypeDef Gimbal_TestInit(CAN_HandleTypeDef *can, UART_HandleTypeDef *ua
     return HAL_ERROR;
   }
 
-  /* 手动观察行程时只发 MIT 失能帧，反馈仍按驱动器的 Master ID 接收。 */
+  /* 保持电机失能，按驱动器 Master ID 接收只读查询的反馈。 */
   if (UpperGimbal_Init(&motors, can) != HAL_OK)
   {
     return HAL_ERROR;
@@ -197,20 +198,26 @@ void Gimbal_TestPoll(void)
   if (now - lastQueryTick >= QUERY_PERIOD_MS)
   {
     lastQueryTick = now;
-    (void)DMJ4310_Disable(&motors.Fold);
-    (void)DMJ4310_Disable(&motors.Pitch);
     static unsigned queryAxis;
-    CAN_TxHeaderTypeDef header = {
-      .StdId = 0x7FFU, .IDE = CAN_ID_STD, .RTR = CAN_RTR_DATA, .DLC = 4U
+    const DMJ4310_HandleTypeDef *motor = queryAxis == 0U ? &motors.Fold : &motors.Pitch;
+    uint16_t motorID = queryAxis == 0U ? UPPER_FOLD_CAN_ID : UPPER_PITCH_CAN_ID;
+    (void)DMJ4310_Disable(motor);
+    const CAN_TxHeaderTypeDef header = {
+      .StdId = 0x7FFU, .IDE = CAN_ID_STD, .RTR = CAN_RTR_DATA, .DLC = 8U
     };
-    uint8_t query[8] = {queryAxis == 0U ? UPPER_FOLD_CAN_ID : UPPER_PITCH_CAN_ID,
-                        0U, 0x33U, 0x15U, 0U, 0U, 0U, 0U};
+    const uint8_t statusQuery[8] = {(uint8_t)motorID, (uint8_t)(motorID >> 8), 0xCCU};
+    const uint8_t pmaxQuery[8] = {(uint8_t)motorID, (uint8_t)(motorID >> 8), 0x33U, 0x15U};
     uint32_t mailbox;
-    if (HAL_CAN_GetTxMailboxesFreeLevel(testCAN) > 0U &&
-        HAL_CAN_AddTxMessage(testCAN, &header, query, &mailbox) == HAL_OK)
-    {
-      queryAxis ^= 1U;
-    }
+    HAL_StatusTypeDef status = HAL_CAN_AddTxMessage(testCAN, &header, statusQuery, &mailbox);
+    HAL_StatusTypeDef pmax = HAL_CAN_AddTxMessage(testCAN, &header, pmaxQuery, &mailbox);
+#if !defined(RM2027_GIMBAL_RELAY)
+    statusQueued[queryAxis] += status == HAL_OK;
+    pmaxQueued[queryAxis] += pmax == HAL_OK;
+#else
+    (void)status;
+    (void)pmax;
+#endif
+    queryAxis ^= 1U;
   }
 
   gimbal_fold_feedback.Online =
@@ -235,10 +242,12 @@ void Gimbal_TestPoll(void)
   __set_PRIMASK(irq);
 #if defined(RM2027_GIMBAL_RELAY)
   GimbalRelay_Publish(name[0] == 'F' ? 0U : 1U, &snapshot);
-  return;
-#endif
+#else
+  unsigned axis = reportAxis ^ 1U;
   int length = snprintf(reportLine, sizeof(reportLine),
-      "%s online=%u state=%u raw=%u pmaxRead=%u pmax=%.3f angle_rad=%.4f travel_rad=%.3f range=[%.3f,%.3f] min_rad=%.3f max_rad=%.3f segment=%lu frames=%lu\r\n",
+      "%s online=%u state=%u raw=%u pmaxRead=%u pmax=%.3f angle_rad=%.4f "
+      "travel_rad=%.3f range=[%.3f,%.3f] min_rad=%.3f max_rad=%.3f segment=%lu frames=%lu "
+      "statusQueued=%lu pmaxQueued=%lu can2_esr=0x%08lX\r\n",
       name, (unsigned)snapshot.Online,
       (unsigned)snapshot.State,
       (unsigned)snapshot.PositionRaw,
@@ -248,11 +257,14 @@ void Gimbal_TestPoll(void)
       (double)snapshot.MinTravel,
       (double)snapshot.MaxTravel,
       (double)snapshot.MinPositionRad, (double)snapshot.MaxPositionRad,
-      (unsigned long)snapshot.Segment, (unsigned long)snapshot.Frames);
+      (unsigned long)snapshot.Segment, (unsigned long)snapshot.Frames,
+      (unsigned long)statusQueued[axis], (unsigned long)pmaxQueued[axis],
+      (unsigned long)testCAN->Instance->ESR);
   if (length > 0 && (size_t)length < sizeof(reportLine))
   {
-    (void)HAL_UART_Transmit(testUART, (uint8_t *)reportLine, (uint16_t)length, 30U);
+    (void)HAL_UART_Transmit(testUART, (uint8_t *)reportLine, (uint16_t)length, 40U);
   }
+#endif
 }
 
 #endif

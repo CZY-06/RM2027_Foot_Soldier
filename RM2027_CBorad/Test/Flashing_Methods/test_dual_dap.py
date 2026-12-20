@@ -1,5 +1,6 @@
 """双探针角色、镜像地址、顺序和失败边界的离线回归。"""
 from pathlib import Path
+from contextlib import nullcontext
 import sys
 import tempfile
 import unittest
@@ -62,6 +63,51 @@ class DualDAP(unittest.TestCase):
             with self.assertRaises(OSError):
                 dual.program_pair("lower", "upper")
         swd.assert_called_once()
+
+    def test_partitioned_duplicate_serial_before_usb(self):
+        with patch.object(dual, "installed_layout") as layout, self.assertRaises(ValueError):
+            dual.program_partitioned("same", "same", "gimbal")
+        layout.assert_not_called()
+
+    def test_partitioned_preflight_failure_prevents_build_and_writes(self):
+        with patch.object(dual.auto, "upgrade_lock", return_value=nullcontext()), \
+             patch.object(dual, "installed_layout", side_effect=[b"BLO2", b"BUP3"]), \
+             patch.object(dual.auto, "build_pair") as build, \
+             patch.object(dual.auto, "finish_application") as finish:
+            with self.assertRaisesRegex(ValueError, "BUP4"):
+                dual.program_partitioned("lower", "upper", "gimbal")
+        build.assert_not_called()
+        finish.assert_not_called()
+
+    def test_partitioned_pair_uses_upper_then_lower(self):
+        with patch.object(dual.auto, "upgrade_lock", return_value=nullcontext()), \
+             patch.object(dual, "installed_layout", side_effect=[b"BLO2", b"BUP4"]), \
+             patch.object(dual.auto, "build_pair") as build, \
+             patch.object(dual.auto, "finish_application") as finish:
+            dual.program_partitioned("lower-probe", "upper-probe", "integrated")
+        build.assert_called_once_with("integrated")
+        self.assertEqual([(call.args[0].serial_number, call.args[1])
+                          for call in finish.call_args_list],
+                         [("upper-probe", "upper"), ("lower-probe", "lower")])
+
+    def test_partitioned_upper_failure_stops_lower(self):
+        with patch.object(dual.auto, "upgrade_lock", return_value=nullcontext()), \
+             patch.object(dual, "installed_layout", side_effect=[b"BLO2", b"BUP4"]), \
+             patch.object(dual.auto, "build_pair"), \
+             patch.object(dual.auto, "finish_application", side_effect=OSError("verify failed")) as finish:
+            with self.assertRaises(OSError):
+                dual.program_partitioned("lower", "upper", "gimbal")
+        finish.assert_called_once()
+        self.assertEqual(finish.call_args.args[1], "upper")
+
+    def test_partitioned_check_requires_no_usb(self):
+        with patch.object(sys, "argv", ["flash_pair.py", "check", "--profile", "heading"]), \
+             patch.object(dual.auto, "upgrade_lock", return_value=nullcontext()), \
+             patch.object(dual.auto, "build_pair") as build, \
+             patch.object(dual, "installed_layout") as layout:
+            dual.main()
+        build.assert_called_once_with("heading")
+        layout.assert_not_called()
 
 
 if __name__ == "__main__":

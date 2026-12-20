@@ -1,8 +1,10 @@
 # RM2027 C 板工程导航
 
-**[烧录方式](Flashing_Methods/双板烧录入口与方式选择.md)**　默认双 DAP 分板 SWD，沿用 `pio run -e <环境名> -t upload`。根目录直接 `platformio run --target upload` 烧录默认下板。保留一只 DAP 在下板时用 `./flash single`。
+**[烧录方式](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md)**　默认 `./flash`，电脑只接下板 DAP，经 CAN1 更新上板并经 SWD 更新下板。两板须先安装分区引导。裸机双 DAP 联调使用 `./flash dual`。
 
-本车双 DAP 联调使用下板 cboard_heading_debug 和上板 cboard_fold_angle_upper。下板负责四轮速度、航向闭环与遥控桥接，Yaw 因同步带故障停用。上板负责颈部让位与下巴限速跟随。正式基础环境为 cboard_lower / cboard_upper。[板卡与构建配置](platformio.ini) · [当前工程进度](当前工程进度情况.md)
+模块测试统一用 `./flash --profile <项目>`，整车航向与云台联调用 `./flash --profile integrated`。双 DAP 保留引导升级用 `./flash dual --profile <项目>` 并指定上下板序列号。Gimbal 位置回传用 `./flash --profile gimbal`，航向用 `./flash --profile heading`，Shoot 用 `./flash --profile shoot`。追加 `check` 可仅构建。各测试保留配套引导，工程内普通 PlatformIO 上传会提示改用该入口。完整命令见 [模块测试接手说明](Test/模块测试编译烧录与串口接手说明.md)。
+
+默认升级构建 `auto_app_lower` 和 `auto_app_upper`，分别基于遥控桥接下板和折叠角度环上板。独立航向测试用 `cboard_heading_debug`，正式基础环境为 `cboard_lower` 和 `cboard_upper`。 [板卡与构建配置](platformio.ini) · [当前工程进度](当前工程进度情况.md)
 
 测试人员按模块选择构建、烧录和串口入口见[模块测试编译烧录与串口接手说明](Test/模块测试编译烧录与串口接手说明.md)。
 

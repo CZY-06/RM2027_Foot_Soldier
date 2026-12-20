@@ -18,7 +18,7 @@ CAN1 用于两板互连。双板通信已实现周期控制意图、心跳和 10
 | 操作 | 下 C 板 | 上 C 板 |
 | --- | --- | --- |
 | 编译 | `pio run -e cboard_lower` | `pio run -e cboard_upper` |
-| 编译并烧录 | `pio run -e cboard_lower -t upload` | `pio run -e cboard_upper -t upload` |
+| 配套应用烧录 | `./flash --profile classic` 更新两板 | `./flash --profile classic` 更新两板 |
 | 固件输出 | `.pio/build/cboard_lower/firmware.elf` | `.pio/build/cboard_upper/firmware.elf` |
 
 两个环境分别在编译参数中定义 `RM2027_BOARD_ROLE`。因此使用 PlatformIO 时，直接选择环境即可，无需为了上下板切换修改头文件。
@@ -29,7 +29,7 @@ CAN1 用于两板互连。双板通信已实现周期控制意图、心跳和 10
 pio run -e cboard_lower -e cboard_upper
 ```
 
-当前 `default_envs = cboard_lower`，所以 `pio run` 和 `pio run -t upload` 默认处理下板。上传前核对日志中的环境名，并确认电脑只连接目标板的 DAP。两只 DAP 同时连接且要更新联调固件时，可用按序列号选择探针的[双 DAP 快捷入口](Flashing_Methods/Dual_DAP/双DAP按序列号烧录说明.md)。
+当前 `default_envs = cboard_lower`，所以 `pio run` 默认编译下板。普通上传由构建脚本拦截，保留分区引导的测试入口为 `./flash --profile …`。已安装分区引导的两板走默认的 [`./flash` 单 DAP 双板升级](Flashing_Methods/Single_DAP/单DAP升级与自动启动接口指南.md)。需要对两块裸机联调板分别烧录时，使用 [`./flash dual`](Flashing_Methods/Dual_DAP/双DAP按序列号烧录说明.md)。
 
 ## STM32CubeIDE 选择方式
 
@@ -64,12 +64,12 @@ pio run -e cboard_lower -e cboard_upper
 
 ```bash
 pio run -c Test/Gimbal/platformio.ini -e cboard_upper
-pio run -c Test/Gimbal/platformio.ini -e cboard_upper -t upload
+./flash --profile gimbal
 ```
 
 这个配置额外定义 `RM2027_FOLD_OBSERVE_TEST`，编入 `Gimbal_Observe.c`。测试保持两台达妙电机失能，查询 PMAX 并报告手动移动的范围。上板仅查询云台 CAN2 并发送失能，通过 CAN1 回传位置；下板使用同一测试配置的 `cboard_lower` 接收并从 UART1 输出，其他电机运动控制不启动。
 
-同样显示 `cboard_upper` 时，必须同时核对有没有 `-c Test/Gimbal/platformio.ini`，它决定此次构建是否包含限位观察。恢复正式上板固件时，使用根目录配置的 `pio run -e cboard_upper -t upload`。[限位读取操作与字段说明](Test/Gimbal/云台测试入口与接口调试指南.md)
+同样显示 `cboard_upper` 时，必须同时核对有没有 `-c Test/Gimbal/platformio.ini`，它决定此次构建是否包含限位观察。恢复基础上下板固件时，使用 `./flash --profile classic`。[限位读取操作与字段说明](Test/Gimbal/云台测试入口与接口调试指南.md)
 
 ## 下板运行时选择
 

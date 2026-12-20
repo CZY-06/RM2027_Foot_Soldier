@@ -19,6 +19,11 @@ void AutoBoot_Init(void)
     f.FilterMaskIdHigh = 0xffff;
     f.FilterMaskIdLow = 0xfffe;
     if (HAL_CAN_ConfigFilter(&hcan1, &f) != HAL_OK) Error_Handler();
+#ifdef CAN_AUTOBOOT_START_CAN
+    /* 独立测试可只初始化 CAN2，自动升级接口负责启动本板 CAN1。 */
+    if (HAL_CAN_GetState(&hcan1) == HAL_CAN_STATE_READY &&
+        HAL_CAN_Start(&hcan1) != HAL_OK) Error_Handler();
+#endif
 }
 
 void AutoBoot_Poll(void)

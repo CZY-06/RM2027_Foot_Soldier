@@ -64,11 +64,11 @@
           <div class="body">
             <label class="field-label" for="target">测试项目</label>
             <select id="target">
-              <option value="cboard_lower">Classic · 正式下板</option><option value="heading">Classic · 航向联调</option><option value="tune">Classic · T/H/R 调参</option><option value="imu">Classic · IMU 只读</option><option value="gimbal">Gimbal · 折叠/俯仰</option><option value="shoot">Shoot · 上下板测试</option><option value="remote">Remote_Control · 桥接下板</option><option value="cboard_upper">正式上板</option>
+              <option value="cboard_lower">Classic · 基础上下板</option><option value="integrated">整车 · 航向与云台联调</option><option value="heading">Classic · 航向联调</option><option value="tune">Classic · T/H/R 调参</option><option value="imu">Classic · IMU 只读</option><option value="imu_rc">Classic · 遥控与 IMU</option><option value="gimbal">Gimbal · 双轴位置回传</option><option value="gimbal_angle">Gimbal · 折叠角度环</option><option value="shoot">Shoot · 上下板测试</option><option value="remote">Remote_Control · 桥接下板</option>
             </select>
             <div id="commands" class="build-command"></div>
             <div class="copy-row"><button id="copyBuild">复制编译命令</button><button id="copyUpload">复制烧录命令</button></div>
-            <div class="hint">网页仅复制命令，不会执行构建或烧录。</div>
+            <div class="hint">DAP 的 SWD 和 UART1 接下板，两板 CAN1 相连。烧录前断开串口，首次使用先安装配套引导。网页复制命令后在工程根目录执行。</div>
           </div>
         </section>
       </aside>
@@ -79,14 +79,16 @@
 
   <script>
     const presets = {
-      cboard_lower: ['pio run -e cboard_lower', 'pio run -e cboard_lower -t upload'],
-      heading: ['pio run -e cboard_heading_debug', 'pio run -e cboard_heading_debug -t upload'],
-      tune: ['pio run -e cboard_heading_tune', 'pio run -e cboard_heading_tune -t upload'],
-      imu: ['pio run -e cboard_imu_diag', 'pio run -e cboard_imu_diag -t upload'],
-      gimbal: ['pio run -c Test/Gimbal/angle_platformio.ini -e cboard_upper', 'pio run -c Test/Gimbal/angle_platformio.ini -e cboard_upper -t upload'],
-      shoot: ['pio run -c Test/Shoot/platformio.ini -e cboard_lower -e cboard_upper', '分别选择目标板并追加 -t upload'],
-      remote: ['pio run -c Test/Remote_Control/platformio.ini', 'pio run -c Test/Remote_Control/platformio.ini -t upload'],
-      cboard_upper: ['pio run -e cboard_upper', 'pio run -e cboard_upper -t upload']
+      integrated: ['./flash check --profile integrated', './flash --profile integrated'],
+      cboard_lower: ['./flash check --profile classic', './flash --profile classic'],
+      heading: ['./flash check --profile heading', './flash --profile heading'],
+      tune: ['./flash check --profile tune', './flash --profile tune'],
+      imu: ['./flash check --profile imu', './flash --profile imu'],
+      imu_rc: ['./flash check --profile imu-rc', './flash --profile imu-rc'],
+      gimbal: ['./flash check --profile gimbal', './flash --profile gimbal'],
+      gimbal_angle: ['./flash check --profile gimbal-angle', './flash --profile gimbal-angle'],
+      shoot: ['./flash check --profile shoot', './flash --profile shoot'],
+      remote: ['./flash check --profile remote', './flash --profile remote'],
     };
     const typeCategory = { SYS:'system', IMU:'system', ET08:'classic', LOWER:'classic', CLASSIC:'classic', HEAD:'classic', TUNE:'classic', FOLD:'gimbal', FOLD_CTL:'gimbal', PITCH:'gimbal', UPPER:'gimbal', SHOOT:'shoot', FRICTION:'shoot' };
     const state = { port:null, reader:null, reading:false, paused:false, filter:'all', query:'', lines:[], byteCount:0, totalLines:0 };

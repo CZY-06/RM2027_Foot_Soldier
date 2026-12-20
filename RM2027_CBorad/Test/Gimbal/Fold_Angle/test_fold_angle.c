@@ -166,6 +166,8 @@ static void HoldRecovery(uint8_t action, float target, float disturbance)
 int main(void)
 {
     Init();
+    assert(fabsf(config.FoldRad + 1.064508f) < 0.000001f);
+    assert(fabsf(config.RaisedRad + 2.040f) < 0.000001f);
     /* 升起到位后短碰：允许在保持阶段回位。 */
     HoldRecovery(2U, -2.040f, 0.08f);
 
@@ -180,7 +182,7 @@ int main(void)
     float ramp = pitchTargetRaw * 25.0f / 65535.0f - 12.5f;
     assert(ramp > beforeLead && ramp - beforeLead < 0.22f);
     for (unsigned i = 0U; i < 100U; ++i) Step(1U, config.RaisedRad + 0.08f, 0.0f, true);
-    float expectedPitch = -3.756f + 0.08f * (-2.8033f + 3.756f) / (-1.0935f + 2.040f);
+    float expectedPitch = -3.756f + 0.08f * (-2.780385f + 3.756f) / (-1.064508f + 2.040f);
     assert(fabsf(pitchTargetRaw * 25.0f / 65535.0f - 12.5f - expectedPitch) < 0.003f);
     Step(2U, config.RaisedRad + 0.08f, 0.0f, true);
     assert(specialFrames == beforeSwitch && FoldAngle_TestPhase() == PHASE_RUN);

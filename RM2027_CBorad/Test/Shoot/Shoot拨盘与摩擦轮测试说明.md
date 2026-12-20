@@ -11,7 +11,7 @@
 | 下板 | 单独运行已接入的拨盘控制，UART1 报告 `SHOOT disc_id=5`；该测试不初始化底盘轮和 Yaw | 新分组的双板接线、输入与停车回归 |
 | 上板 | 发送零电流并读取两台 C620 反馈，交替报告 `SHOOT wheel=RIGHT/LEFT` | 摩擦轮方向、目标转速、速度环参数与启停输入 |
 
-后续从工程根目录使用 `pio run -c Test/Shoot/platformio.ini -e cboard_lower -e cboard_upper` 编译。烧录时一次只选与实物相符的环境。当前上板的测试不让摩擦轮主动转动；本轮云台限位测试也不启用该目录。
+后续从工程根目录使用 `pio run -c Test/Shoot/platformio.ini -e cboard_lower -e cboard_upper` 编译。单 DAP 烧录使用 `./flash --profile shoot`，DAP 接下板并通过 CAN1 更新上板。当前上板的测试不让摩擦轮主动转动；本轮云台限位测试也不启用该目录。
 
 | 接口 | 参数 | 功能 |
 | --- | --- | --- |

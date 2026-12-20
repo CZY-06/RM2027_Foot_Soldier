@@ -65,9 +65,10 @@ def build_images(app_prefix="app_"):
 def pack(build=BUILD, out=OUT, app_prefix="app_"):
     upper, update = package("upper", build, app_prefix)
     lower, _ = package("lower", build, app_prefix)
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     for name, content in (("upper-factory.bin", upper), ("lower-factory.bin", lower),
-                          ("upper.iap", update), ("lower-app.bin", lower[0x10000:])):
+                          ("upper.iap", update), ("lower-app.bin", lower[0x10000:]),
+                          ("upper-app.bin", update[:12].ljust(512, b"\xff") + update[12:])):
         tmp = out / (name + ".tmp")
         tmp.write_bytes(content)
         tmp.replace(out / name)

@@ -62,7 +62,7 @@
 cd RM2027_CBorad
 pio run -e cboard_imu_diag
 ## 仅连接下板 DAP 时烧录；用户自行安排烧录时机
-pio run -e cboard_imu_diag -t upload
+./flash --profile imu
 pio device monitor -p /dev/ttyACM1 -b 115200
 ```
 
@@ -94,7 +94,7 @@ pio run -e cboard_imu_rc_diag
 
 ```bash
 pio run -e cboard_heading_debug
-pio run -e cboard_heading_debug -t upload
+./flash --profile heading
 ```
 
 状态日志额外增加 `HEAD` 行，每 500 ms 输出：
