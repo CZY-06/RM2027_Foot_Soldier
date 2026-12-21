@@ -144,4 +144,4 @@ heading=... targetHeading=... recapture=... fault=... scale=... sat=...
 
 上下板分别持有自己的物理 IMU 实例。DWT 计数器启用时保留当前值，任务启动继续累计，避免采样时间戳被重置。SPI 读取故障和长间隔继续按原保护更新无效、丢样及标定状态。
 
-主机执行 `bash Test/Classic/Heading/run_host_tests.sh`，其中新增 999/1001 µs 交替唤醒仍采满 1000 次、10 ms 失败退避和恢复检查。板端通过 IMU 与 SYS 日志共同确认采样率、抖动和控制预算。
+主机执行 `bash trash_can/Test/Classic/Heading/run_host_tests.sh`，其中新增 999/1001 µs 交替唤醒仍采满 1000 次、10 ms 失败退避和恢复检查。板端通过 IMU 与 SYS 日志共同确认采样率、抖动和控制预算。

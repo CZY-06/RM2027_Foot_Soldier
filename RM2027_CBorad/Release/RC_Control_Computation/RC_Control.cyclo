@@ -1,8 +1,0 @@
-../RC_Control_Computation/RC_Control.c:9:13:Offline	1
-../RC_Control_Computation/RC_Control.c:15:26:Arm	2
-../RC_Control_Computation/RC_Control.c:23:6:RC_StructInit	2
-../RC_Control_Computation/RC_Control.c:29:19:RC_Init	9
-../RC_Control_Computation/RC_Control.c:87:6:HAL_UARTEx_RxEventCallback	11
-../RC_Control_Computation/RC_Control.c:102:6:HAL_UART_ErrorCallback	2
-../RC_Control_Computation/RC_Control.c:111:6:RC_Poll	7
-../RC_Control_Computation/RC_Control.c:126:6:RC_Read	4

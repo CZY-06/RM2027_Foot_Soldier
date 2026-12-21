@@ -1,8 +1,0 @@
-../Applacation/Remote_Control/OperatingMode.c:34:29:LowerControl_Read	1
-../Applacation/Remote_Control/OperatingMode.c:35:19:LowerMode_Get	1
-../Applacation/Remote_Control/OperatingMode.c:38:6:LowerControl_SetUpperState	2
-../Applacation/Remote_Control/OperatingMode.c:45:6:LowerControl_CancelKey	1
-../Applacation/Remote_Control/OperatingMode.c:65:13:ReleaseControl	1
-../Applacation/Remote_Control/OperatingMode.c:53:6:LowerControl_TakeWheelTest	3
-../Applacation/Remote_Control/OperatingMode.c:60:6:LowerMode_Allows	4
-../Applacation/Remote_Control/OperatingMode.c:184:6:LowerMode_Poll	78

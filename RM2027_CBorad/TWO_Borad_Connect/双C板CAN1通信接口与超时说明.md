@@ -1,6 +1,6 @@
 # TWO_Borad_Connect 接口速查表
 
-本目录的 `Two_Board.c/.h` 处理两块 C 板的 CAN1 控制意图、心跳和独立遥测。上板机构由颈部、俯仰和摩擦轮模块执行，`gimbal-world` 上板另由 `Gimbal_Attitude` 提交姿态快照。上板电机地址见 [Upper_Motor_Config](../Test/Gimbal/Upper_Board/上板电机地址与反馈接口说明.md)。
+本目录的 `Two_Board.c/.h` 处理两块 C 板的 CAN1 控制意图、心跳和独立遥测。上板机构由颈部、俯仰和摩擦轮模块执行，`gimbal-world` 上板另由 `Gimbal_Attitude` 提交姿态快照。上板电机地址见 [Upper_Motor_Config](../trash_can/Test/Gimbal/Upper_Board/上板电机地址与反馈接口说明.md)。
 
 ## 接口与封装
 
@@ -77,7 +77,7 @@
 
 `TWO_BOARD_HEADING_TX_MS=5` 和 `TWO_BOARD_HEADING_AGE_MS=200` 位于 `Two_Board.c`。发送过密时检查总线和邮箱占用，反馈延迟大时核对发送端样本年龄与接收后年龄，再调整周期。改变有效阈值后复测失效回退。IMU 轴向、方向、静止窗口和采样节拍由上板姿态实例配置。
 
-在工程根目录运行 `bash Test/Gimbal/Fold_Angle/run_host_tests.sh`，其中姿态回归检查编解码、周期、序号回绕、重复、非法帧、样本年龄、饱和和心跳隔离。联调使用 `./flash check --profile gimbal-world` 与 `./flash --profile gimbal-world`，步骤见 [世界航向保持测试](../Test/Gimbal/云台测试入口与接口调试指南.md#上板姿态与世界航向保持测试)。
+在工程根目录运行 `bash trash_can/Test/Gimbal/Fold_Angle/run_host_tests.sh`，其中姿态回归检查编解码、周期、序号回绕、重复、非法帧、样本年龄、饱和和心跳隔离。联调使用 `./flash check --profile gimbal-world` 与 `./flash --profile gimbal-world`，步骤见 [世界航向保持测试](../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#上板姿态与世界航向保持测试)。
 
 ## 颈部观测与调参报文
 

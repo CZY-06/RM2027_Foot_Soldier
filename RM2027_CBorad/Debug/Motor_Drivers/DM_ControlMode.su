@@ -1,2 +1,0 @@
-../Motor_Drivers/DM_ControlMode.c:10:17:DM_EncodeSigned	24	static
-../Motor_Drivers/DM_ControlMode.c:22:6:DM_EncodeMIT	48	static

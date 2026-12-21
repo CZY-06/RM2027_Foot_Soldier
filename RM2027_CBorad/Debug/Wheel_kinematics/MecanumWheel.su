@@ -1,3 +1,0 @@
-../Wheel_kinematics/MecanumWheel.c:5:13:ValidGeometry	16	static
-../Wheel_kinematics/MecanumWheel.c:19:6:MecanumWheel_Inverse	72	static
-../Wheel_kinematics/MecanumWheel.c:49:6:MecanumWheel_Forward	64	static

@@ -1,4 +1,0 @@
-../Extern/Gimbal/Yaw_Axis.c:146:13:Disarm	0	static
-../Extern/Gimbal/Yaw_Axis.c:59:19:Gimbal_YawTestInit	80	static
-../Extern/Gimbal/Yaw_Axis.c:93:6:Gimbal_YawParseFeedback	8	static
-../Extern/Gimbal/Yaw_Axis.c:248:6:Gimbal_YawTestPoll	232	static,ignoring_inline_asm

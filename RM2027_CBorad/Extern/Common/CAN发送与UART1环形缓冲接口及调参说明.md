@@ -67,4 +67,4 @@ if (Uart1_Buffer_ReadByte(&byte, &error))
 
 发送队列满时当前报文计数后丢弃，下个报告周期采新状态。JustFloat 与文本由既有构建配置选择，SYS 文本在 JustFloat 构建中关闭。
 
-主机验证执行 `bash Test/UART1_Buffer/run_host_tests.sh` 和 `bash Test/Remote_Control/run_host_tests.sh`，覆盖环回绕、容量边界、完整报文顺序、硬件错误、溢出恢复、连续鼠标帧、64 字节消费预算和急停。板端连续键鼠与高负载周期仍待实测。
+主机验证执行 `bash trash_can/Test/UART1_Buffer/run_host_tests.sh` 和 `bash trash_can/Test/Remote_Control/run_host_tests.sh`，覆盖环回绕、容量边界、完整报文顺序、硬件错误、溢出恢复、连续鼠标帧、64 字节消费预算和急停。板端连续键鼠与高负载周期仍待实测。

@@ -1,7 +1,0 @@
-../Applacation/Board/LowerBoard.c:30:19:LowerBoard_Init	32	static
-../Applacation/Board/LowerBoard.c:63:6:HAL_CAN_RxFifo0MsgPendingCallback	56	static
-../Applacation/Board/LowerBoard.c:85:6:LowerBoard_ReadFrictionTelemetry	32	static,ignoring_inline_asm
-../Applacation/Board/LowerBoard.c:95:6:LowerBoard_ReadFoldTelemetry	32	static,ignoring_inline_asm
-../Applacation/Board/LowerBoard.c:104:6:LowerBoard_ReadHeadingTelemetry	32	static,ignoring_inline_asm
-../Applacation/Board/LowerBoard.c:113:6:LowerBoard_Poll	136	static
-../Applacation/Board/LowerBoard.c:166:6:LowerBoard_Report	8	static

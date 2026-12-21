@@ -1,8 +1,0 @@
-../Applacation/Remote_Control/OperatingMode.c:34:29:LowerControl_Read	0	static
-../Applacation/Remote_Control/OperatingMode.c:35:19:LowerMode_Get	0	static
-../Applacation/Remote_Control/OperatingMode.c:38:6:LowerControl_SetUpperState	0	static
-../Applacation/Remote_Control/OperatingMode.c:45:6:LowerControl_CancelKey	0	static
-../Applacation/Remote_Control/OperatingMode.c:65:13:ReleaseControl	8	static
-../Applacation/Remote_Control/OperatingMode.c:53:6:LowerControl_TakeWheelTest	0	static
-../Applacation/Remote_Control/OperatingMode.c:60:6:LowerMode_Allows	0	static
-../Applacation/Remote_Control/OperatingMode.c:184:6:LowerMode_Poll	56	static

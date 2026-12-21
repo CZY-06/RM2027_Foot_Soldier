@@ -1,9 +1,0 @@
-../Motor_Drivers/DM_CAN_Private.h:16:33:DM_SendFrame	56	static,ignoring_inline_asm
-../Motor_Drivers/DM_J4310_2EC_Driver.c:13:6:DMJ4310_StructInit	0	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:30:19:DMJ4310_Init	16	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:62:19:DMJ4310_PositionVelocityInit	24	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:82:19:DMJ4310_SendMIT	16	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:105:19:DMJ4310_SendPositionVelocity	16	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:126:19:DMJ4310_SendVelocity	16	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:147:19:DMJ4310_SendForcePosition	16	static
-../Motor_Drivers/DM_J4310_2EC_Driver.c:175:19:DMJ4310_Disable	16	static

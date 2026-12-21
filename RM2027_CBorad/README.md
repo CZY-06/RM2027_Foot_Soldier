@@ -1,5 +1,7 @@
 # RM2027 C 板工程导航
 
+[V1 整车结构、数据流和维护指南](V1整车工程结构、数据流与维护指南.md) · [专项测试归档](trash_can/V1专项测试归档与运行说明.md)
+
 **当前正式基线为 `gimbal-world`。** 2026 年 12 月 21 日，用户确认该配对固件在实车上能正常运行，细节优化继续记录。该配置包含底盘航向、Yaw、颈部升降、俯仰、摩擦轮、拨盘与双 IMU。
 
 ```bash
@@ -8,7 +10,7 @@ pio run -e cboard_world_lower -e cboard_world_upper
 ./flash --profile gimbal-world
 ```
 
-命令在本工程目录执行。正式基线显式选择 `gimbal-world`，沿用单 DAP 或双 DAP 分区流程。`integrated` 为航向与折叠联调配置，Yaw 停用。无参数 `./flash` 仍选择日常遥控桥接组合。只构建时用 `check`。 [烧录方式](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md) · [模块测试接手说明](Test/模块测试编译烧录与串口接手说明.md)
+命令在本工程目录执行。正式基线显式选择 `gimbal-world`，沿用单 DAP 或双 DAP 分区流程。`integrated` 为航向与折叠联调配置，Yaw 停用。无参数 `./flash` 仍选择日常遥控桥接组合。只构建时用 `check`。 [烧录方式](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md) · [模块测试接手说明](trash_can/Test/模块测试编译烧录与串口接手说明.md)
 
 首次在 CubeIDE 修改 `.ioc` 或重新生成代码，见 [STM32CubeIDE 自动生成目录与维护说明](STM32CubeIDE自动生成目录与维护说明.md)。
 
@@ -21,8 +23,8 @@ pio run -e cboard_world_lower -e cboard_world_upper
 | 模块 | 封装职责 | 接口与实现入口 |
 | --- | --- | --- |
 | 下板调度 | 管理共享 CAN2 的启动顺序、反馈分发和控制调用顺序。 | [应用总览](Applacation/应用层模块导航与调用说明.md) · [板卡调度接口速查表](Applacation/Board/上下板初始化与调用接口说明.md) |
-| Classic 底盘 | 对外提供四轮初始化、轮询、诊断。执行层把车体速度转换成四个轮速目标，按 C620 的组帧发送电流给定。 | [Classic 接口速查表](Applacation/Classic/Classic底盘应用接口与参数说明.md) · [四轮状态与单轮测试](Test/Classic/底盘测试入口与调试指南.md) |
-| Gimbal 云台 | `Extern/Gimbal` 封装 Yaw 相对角/世界航向控制、上板姿态、颈部 MIT 到位保持、俯仰随动与手动操作及折叠协调。`gimbal-world` 配对验证世界保持与小陀螺枪口平移，`gimbal-prefold` 验证折叠前顺序，`neck-tune` 提供独立颈部调参。 | [Gimbal 应用接口](Applacation/Gimbal/Gimbal云台应用接口与参数说明.md) · [云台执行接口与调参](Extern/Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md) · [云台测试与记录](Test/Gimbal/云台测试入口与接口调试指南.md) |
+| Classic 底盘 | 对外提供四轮初始化、轮询、诊断。执行层把车体速度转换成四个轮速目标，按 C620 的组帧发送电流给定。 | [Classic 接口速查表](Applacation/Classic/Classic底盘应用接口与参数说明.md) · [四轮状态与单轮测试](trash_can/Test/Classic/底盘测试入口与调试指南.md) |
+| Gimbal 云台 | `Extern/Gimbal` 封装 Yaw 相对角/世界航向控制、上板姿态、颈部 MIT 到位保持、俯仰随动与手动操作及折叠协调。`gimbal-world` 配对验证世界保持与小陀螺枪口平移，`gimbal-prefold` 验证折叠前顺序，`neck-tune` 提供独立颈部调参。 | [Gimbal 应用接口](Applacation/Gimbal/Gimbal云台应用接口与参数说明.md) · [云台执行接口与调参](Extern/Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md) · [云台测试与记录](trash_can/Test/Gimbal/云台测试入口与接口调试指南.md) |
 | Shoot 运输拨盘 | 封装 M2006 + C610 的输入接管、转子反馈和速度 PI，使用下板 CAN2 的 ID 5。 | [Shoot 接口速查表](Applacation/Shoot/Shoot拨盘应用接口与参数说明.md) · [运输拨盘实现](Extern/Shoot/Transport_Disc.c) |
 | 任务调度 | 复用已有 ControlTask 与 DiagnosticsTask，1 ms 控制和 10 ms 诊断，输出 SYS 周期、栈、堆与串口统计。 | [FreeRTOS 调度与参数](Extern/FreeRTOS_Task_Manager/FreeRTOS业务任务调度接口说明.md) |
 | 公共通信 | CAN 邮箱状态跟踪与 UART1 中断环形收发，键鼠有界消费、日志整帧入队。 | [公共通信接口与参数](Extern/Common/CAN发送与UART1环形缓冲接口及调参说明.md) · [CAN 过滤器说明](CAN过滤器Bank说明.md) |
@@ -58,9 +60,9 @@ pio run -e cboard_world_lower -e cboard_world_upper
 ## 调试与验证记录
 
 - 查看当前固件角色、联动与单测方式：[双 C 板角色说明](双C板角色编译切换说明.md)。
-- 使用 UART1 键控网页或核对串口连接：[键控网页使用指南](Test/Classic/底盘测试入口与调试指南.md)。
+- 使用 UART1 键控网页或核对串口连接：[键控网页使用指南](trash_can/Test/Classic/底盘测试入口与调试指南.md)。
 - 核对哪些机构已经实车跑通、哪些仍待验证：[工程进度](当前工程进度情况.md) · [现场问题记录](工程问题记录.md)。
 
-双板 CAN1 周期意图、心跳和超时接口见 [TWO_Borad_Connect](TWO_Borad_Connect/双C板CAN1通信接口与超时说明.md)。上板电机待测配置见 [上板电机接口速查表](Test/Gimbal/Upper_Board/上板电机地址与反馈接口说明.md)。
+双板 CAN1 周期意图、心跳和超时接口见 [TWO_Borad_Connect](TWO_Borad_Connect/双C板CAN1通信接口与超时说明.md)。上板电机待测配置见 [上板电机接口速查表](trash_can/Test/Gimbal/Upper_Board/上板电机地址与反馈接口说明.md)。
 
-底盘和云台并行的联调构建与按键见[遥控云台桥接](Test/Gimbal/云台测试入口与接口调试指南.md)。颈部 PI 与下巴随动参数见 [折叠角度环测试](Test/Gimbal/云台测试入口与接口调试指南.md)。
+底盘和云台并行的联调构建与按键见[遥控云台桥接](trash_can/Test/Gimbal/云台测试入口与接口调试指南.md)。颈部 PI 与下巴随动参数见 [折叠角度环测试](trash_can/Test/Gimbal/云台测试入口与接口调试指南.md)。

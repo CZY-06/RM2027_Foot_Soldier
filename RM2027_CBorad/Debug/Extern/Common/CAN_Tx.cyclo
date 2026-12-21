@@ -1,3 +1,0 @@
-../Extern/Common/CAN_Tx.c:12:6:TestCAN_TxPoll	4
-../Extern/Common/CAN_Tx.c:26:19:TestCAN_Send	8
-../Extern/Common/CAN_Tx.c:50:6:TestCAN_Abort	3

@@ -181,9 +181,9 @@ Linux 下需能运行 `pio` 和 `python3`，烧录或选择探针时需要 pyser
 
 ```sh
 ./flash check
-python3 -B Test/Flashing_Methods/test_update.py --auto -v
+python3 -B trash_can/Test/Flashing_Methods/test_update.py --auto -v
 ./flash manual build
-python3 -B Test/Flashing_Methods/test_update.py -v
+python3 -B trash_can/Test/Flashing_Methods/test_update.py -v
 ```
 
 - 实板手动模式已完成不同版本上板固件的 CAN1 传输与校验。

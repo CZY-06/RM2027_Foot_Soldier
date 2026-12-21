@@ -7,7 +7,7 @@
 | `GimbalApp_Init(can, uart)` | CAN2 与 UART1 句柄，返回所选执行模块的 HAL 状态 | 在底盘板上由 LowerBoard 启动 CAN2。上板位置观察配置使用独立 CAN2 与串口适配 |
 | `GimbalApp_Poll(keyboardOverride)` | 下板传入键盘接管或模式禁止标志，上板传入 `false` | 主循环每轮调用，由本板角色处理 Yaw 或折叠轴观察 |
 
-Yaw 的状态类型与接口见 [Yaw_Axis.h](../../Extern/Gimbal/Yaw_Axis.h)，尚未实车验证的折叠轴观察接口见 [Gimbal_Observe.h](../../Test/Gimbal/Gimbal_Observe.h)。已有现场记录与操作说明见 [Yaw 遥控测试说明](../../Test/Gimbal/云台测试入口与接口调试指南.md)。
+Yaw 的状态类型与接口见 [Yaw_Axis.h](../../Extern/Gimbal/Yaw_Axis.h)，尚未实车验证的折叠轴观察接口见 [Gimbal_Observe.h](../../trash_can/Test/Gimbal/Gimbal_Observe.h)。已有现场记录与操作说明见 [Yaw 遥控测试说明](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md)。
 
 Yaw 地址在 `Extern/Gimbal/Yaw_Axis.h`，速度限幅、软件相对角外环、MIT Kd 和速度比例前馈在 `.c`，量程使用驱动器实际回读值。单轴入口为 `./flash --profile yaw-axis`，A 上档、B 中档、回中后小幅操作右杆。上板颈部行程、MIT 到位保持、俯仰水平随动和手动控制由 `Extern/Gimbal/Neck_Pitch_Control.c/.h` 封装，现有 `FoldAngle_*` 测试入口调用该执行模块。双轴标定与保持参数、接口和调参依据见 [云台执行接口指南](../../Extern/Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md)。
 

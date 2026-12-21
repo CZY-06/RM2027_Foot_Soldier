@@ -11,7 +11,7 @@
 
 ## 颈部与俯仰执行模块
 
-2026 年 12 月 20 日从 `Test/Gimbal/Fold_Angle_Test.c` 提取执行逻辑。`Neck_Pitch_Control` 使用上板 CAN2，颈部设备/反馈为 1/1，俯仰为 2/2。`Applacation/Gimbal/Upper_Gimbal.c` 将 CAN1 升降命令交给执行模块并回传遥测。
+2026 年 12 月 20 日从 `trash_can/Test/Gimbal/Fold_Angle_Test.c` 提取执行逻辑。`Neck_Pitch_Control` 使用上板 CAN2，颈部设备/反馈为 1/1，俯仰为 2/2。`Applacation/Gimbal/Upper_Gimbal.c` 将 CAN1 升降命令交给执行模块并回传遥测。
 
 ### 接口速查表
 
@@ -92,7 +92,7 @@ NeckPitch_Poll();
 | `HOLD_RANGE_MARGIN_RAD` | 0.30 rad | 保持阶段两端的恢复余量 |
 | `ACTUAL_SPEED_LIMIT_RADPS` | 1.50 rad/s | 实测速度阈值，行程持续 100 ms、保持持续 120 ms 后判超速 |
 
-默认配置、行程与保持保护阈值位于 `Neck_Pitch_Control.c`。双轴地址、四个姿态标定点和俯仰 MIT 参数位于 `.h`。`Test/Gimbal/Upper_Board/Upper_Motor_Config.h` 引用本模块的双轴常量，并维护摩擦轮地址。
+默认配置、行程与保持保护阈值位于 `Neck_Pitch_Control.c`。双轴地址、四个姿态标定点和俯仰 MIT 参数位于 `.h`。`trash_can/Test/Gimbal/Upper_Board/Upper_Motor_Config.h` 引用本模块的双轴常量，并维护摩擦轮地址。
 
 ### 状态与验证
 
@@ -102,13 +102,13 @@ NeckPitch_Poll();
 
 `PreFoldPending` 表示颈部保持升起等待许可，`PreFoldPitchReady` 表示本阶段俯仰已回水平。状态 `Flags` 位 7 与 `PreFoldPitchReady` 同义，通过现有 CAN1 `0x113` 状态帧发送，位 6 为颈部到位。
 
-`bash Test/Gimbal/Fold_Angle/run_host_tests.sh` 验证执行模块、原测试适配入口、完整上板命令链路和下板遥测解码。前三种入口分别以正反输入方向运行，覆盖手动范围、变化率、松杆保持、冻结基准、升起资格、CAN 忙和控制帧过期。到位 MIT 编码、积分清零、换目标、持续超速、STOP、失联、机械让位与随动进展保护也纳入回归。
+`bash trash_can/Test/Gimbal/Fold_Angle/run_host_tests.sh` 验证执行模块、原测试适配入口、完整上板命令链路和下板遥测解码。前三种入口分别以正反输入方向运行，覆盖手动范围、变化率、松杆保持、冻结基准、升起资格、CAN 忙和控制帧过期。到位 MIT 编码、积分清零、换目标、持续超速、STOP、失联、机械让位与随动进展保护也纳入回归。
 
-实物测试使用 `./flash --profile gimbal-angle`，遥控桥接使用 `remote`，航向组合使用 `integrated`。烧录前用同名 `./flash check --profile ...` 构建并打包。实测步骤见 [云台测试指南](../../Test/Gimbal/云台测试入口与接口调试指南.md#颈部折叠角度环与下巴随动测试)。本轮 MIT 保持效果、机械支撑和温升待现场验证。
+实物测试使用 `./flash --profile gimbal-angle`，遥控桥接使用 `remote`，航向组合使用 `integrated`。烧录前用同名 `./flash check --profile ...` 构建并打包。实测步骤见 [云台测试指南](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#颈部折叠角度环与下巴随动测试)。本轮 MIT 保持效果、机械支撑和温升待现场验证。
 
 ## Yaw 相对角执行模块
 
-本目录的 `Yaw_Axis.c/.h` 封装下板 CAN2 上 DM-J4310-2EC 的参数读取、相对角累计、角度外环、MIT 速度控制、接管和失能。应用层通过 `Applacation/Gimbal/Gimbal_App.c` 调用，单轴测试入口位于 `Test/Gimbal/Yaw_Axis_Test.c`。
+本目录的 `Yaw_Axis.c/.h` 封装下板 CAN2 上 DM-J4310-2EC 的参数读取、相对角累计、角度外环、MIT 速度控制、接管和失能。应用层通过 `Applacation/Gimbal/Gimbal_App.c` 调用，单轴测试入口位于 `trash_can/Test/Gimbal/Yaw_Axis_Test.c`。
 
 2026 年 12 月 20 日接入同事整车版本的相对角控制和参数。主机回归、固件构建与单 DAP 打包已有记录，当前机构的方向、带载保持和边界动作待实物验证。
 
@@ -180,7 +180,7 @@ PMAX 表示编码映射范围。机构可用行程需要独立标定，当前相
 | `Phase` / `phase` | 0 失能、1 对齐、2 准备使能、3 等待确认、4 运行 |
 | `BlockMask` / `why` | 当前阻塞条件，位图见测试指南 |
 
-在工程根目录执行 `bash Test/Gimbal/run_yaw_host_tests.sh` 和 `./flash check --profile yaw-axis`。测试调用实际输入仲裁、Yaw 执行、MIT 编码及共享 CAN 完成跟踪，覆盖九组场景。板端使用 `./flash --profile yaw-axis`，A 上档、B 中档、摇杆回中后小幅动作。完整步骤见 [云台测试指南](../../Test/Gimbal/云台测试入口与接口调试指南.md#yaw-相对角单轴测试)。
+在工程根目录执行 `bash trash_can/Test/Gimbal/run_yaw_host_tests.sh` 和 `./flash check --profile yaw-axis`。测试调用实际输入仲裁、Yaw 执行、MIT 编码及共享 CAN 完成跟踪，覆盖九组场景。板端使用 `./flash --profile yaw-axis`，A 上档、B 中档、摇杆回中后小幅动作。完整步骤见 [云台测试指南](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#yaw-相对角单轴测试)。
 
 ## 折叠前协调与机械回正
 
@@ -229,7 +229,7 @@ PMAX 表示编码映射范围。机构可用行程需要独立标定，当前相
 
 CAN1 许可复用 `0x112`，DLC=8，首字节 `0xB4`。动作帧继续使用 DLC=4、`0xA1`、序号、动作与反码。许可只打开本轮折叠，动作心跳超时仍由上板执行模块处理。
 
-`gimbal-prefold` 配对专用上下板环境，构建命令 `./flash check --profile gimbal-prefold`，烧录命令 `./flash --profile gimbal-prefold`。该配置通过现有分区引导更新两板，启用下板 Yaw 回正与上板许可等待。当前采用 1 ms 双轴交替排程。包含 IMU 回传与世界航向的组合为 `gimbal-world`。完整实测步骤见 [折叠前协调测试](../../Test/Gimbal/云台测试入口与接口调试指南.md#折叠前协调测试)。
+`gimbal-prefold` 配对专用上下板环境，构建命令 `./flash check --profile gimbal-prefold`，烧录命令 `./flash --profile gimbal-prefold`。该配置通过现有分区引导更新两板，启用下板 Yaw 回正与上板许可等待。当前采用 1 ms 双轴交替排程。包含 IMU 回传与世界航向的组合为 `gimbal-world`。完整实测步骤见 [折叠前协调测试](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#折叠前协调测试)。
 
 ## 上板姿态与 Yaw 世界航向保持
 
@@ -286,13 +286,13 @@ GimbalAttitude_Poll(&attitude);
 
 保持漂移或振荡时，先核对上板姿态方向、两块 IMU 标定和角速度符号，再结合上板角速度、下板角速度和输出调整比例/阻尼。退出后滑转检查延续状态、底盘实测速度和 0.12 rad/s 阈值。姿态频繁失效先核对 `ATT sample_age/rx_age`、采样率和板间负载。
 
-主机回归执行 `bash Test/Gimbal/run_yaw_host_tests.sh` 和 `bash Test/Gimbal/Fold_Angle/run_host_tests.sh`。当前 Yaw 共 13 组，另有上板姿态适配回归，覆盖速度补偿、航向阻尼与限幅、±π、松杆、CAN 忙、失效回退、机械回正优先、退出重入及编码器夹角。`gimbal-world` 的枪口平移坐标转换见 [底盘接口说明](../Classic/底盘控制接口参数与调试指南.md#小陀螺枪口坐标平移)。实测步骤见 [世界航向保持测试](../../Test/Gimbal/云台测试入口与接口调试指南.md#上板姿态与世界航向保持测试)。
+主机回归执行 `bash trash_can/Test/Gimbal/run_yaw_host_tests.sh` 和 `bash trash_can/Test/Gimbal/Fold_Angle/run_host_tests.sh`。当前 Yaw 共 13 组，另有上板姿态适配回归，覆盖速度补偿、航向阻尼与限幅、±π、松杆、CAN 忙、失效回退、机械回正优先、退出重入及编码器夹角。`gimbal-world` 的枪口平移坐标转换见 [底盘接口说明](../Classic/底盘控制接口参数与调试指南.md#小陀螺枪口坐标平移)。实测步骤见 [世界航向保持测试](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#上板姿态与世界航向保持测试)。
 
 
 ## 颈部行程调参与提交观测
 
 `NeckPitch_InitTypeDef.Kp/Ki/Kd` 默认 1.50、0.30、0.00，分别用于行程外环。只在 `neck-tune` 构建中接收运行时步进，范围分别为 0.05～50、0～20、0～10。步进后重置行程 PID 历史，配置只存于上板 RAM。MIT 保持增益为编译配置，使用 `NeckHoldKp/Kd`。
 
-`NeckPitch_ReadStatus(out)` 提供当前行程增益、位置反馈和 `LastMIT`。最近给定只在 CAN2 成功提交时更新，并在停止或故障后撤销有效位。CAN1 协议和 UART1 调参方法见 [调参测试入口](../../Test/Gimbal/云台测试入口与接口调试指南.md#颈部-pid-独立调参)。
+`NeckPitch_ReadStatus(out)` 提供当前行程增益、位置反馈和 `LastMIT`。最近给定只在 CAN2 成功提交时更新，并在停止或故障后撤销有效位。CAN1 协议和 UART1 调参方法见 [调参测试入口](../../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md#颈部-pid-独立调参)。
 
 联调时 `NeckPitch_PollWithTxSlot(allowSend)` 由上板入口调用，`allowSend=false` 使本轮只检查状态与保护。到期的 Shoot 报文占用这个时隙，其余时隙仍交替提交两轴。独立测试用 `NeckPitch_Poll()`，每轮均可尝试发送。

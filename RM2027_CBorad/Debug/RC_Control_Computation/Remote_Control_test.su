@@ -1,5 +1,0 @@
-../RC_Control_Computation/Remote_Control_test.c:14:14:StickFraction	24	static
-../RC_Control_Computation/Remote_Control_test.c:30:19:RemoteControlTest_Init	32	static
-../RC_Control_Computation/Remote_Control_test.c:45:13:UpdateInput	120	static
-../RC_Control_Computation/Remote_Control_test.c:81:6:RemoteControlTest_Poll	8	static
-../RC_Control_Computation/Remote_Control_test.c:88:6:RemoteControlTest_Read	16	static

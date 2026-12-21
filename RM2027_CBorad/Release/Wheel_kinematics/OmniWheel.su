@@ -1,3 +1,0 @@
-../Wheel_kinematics/OmniWheel.c:9:13:ValidGeometry	0	static
-../Wheel_kinematics/OmniWheel.c:22:6:OmniWheel_Inverse	32	static
-../Wheel_kinematics/OmniWheel.c:53:6:OmniWheel_Forward	8	static

@@ -53,18 +53,18 @@ CubeIDE 当前用于基础构建和外设配置。正式配对镜像由上述 Pl
 
 ## 当前云台限位读取
 
-折叠与俯仰位置观察使用 `gimbal` 专项，测试文件保存在 `Test/Gimbal/`。
+折叠与俯仰位置观察使用 `gimbal` 专项，测试文件保存在 `trash_can/Test/Gimbal/`。
 
 从 C 板工程根目录执行：
 
 ```bash
-pio run -c Test/Gimbal/platformio.ini -e cboard_upper
+pio run -c trash_can/Test/Gimbal/platformio.ini -e cboard_upper
 ./flash --profile gimbal
 ```
 
 这个配置额外定义 `RM2027_FOLD_OBSERVE_TEST`，编入 `Gimbal_Observe.c`。测试保持两台达妙电机失能，查询 PMAX 并报告手动移动的范围。上板仅查询云台 CAN2 并发送失能，通过 CAN1 回传位置；下板使用同一测试配置的 `cboard_lower` 接收并从 UART1 输出，其他电机运动控制不启动。
 
-同样显示 `cboard_upper` 时，必须同时核对有没有 `-c Test/Gimbal/platformio.ini`，它决定此次构建是否包含限位观察。恢复基础上下板固件时，使用 `./flash --profile classic`。[限位读取操作与字段说明](Test/Gimbal/云台测试入口与接口调试指南.md)
+同样显示 `cboard_upper` 时，必须同时核对有没有 `-c trash_can/Test/Gimbal/platformio.ini`，它决定此次构建是否包含限位观察。恢复基础上下板固件时，使用 `./flash --profile classic`。[限位读取操作与字段说明](trash_can/Test/Gimbal/云台测试入口与接口调试指南.md)
 
 ## 下板运行时选择
 

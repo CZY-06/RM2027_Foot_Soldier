@@ -1,4 +1,0 @@
-../Applacation/Classic/Classic_App.c:17:19:ClassicApp_Init	16	static
-../Applacation/Classic/Classic_App.c:26:6:ClassicApp_Poll	8	static
-../Applacation/Classic/Classic_App.c:35:6:ClassicApp_KeyboardOverride	8	static
-../Applacation/Classic/Classic_App.c:44:6:ClassicApp_Report	8	static

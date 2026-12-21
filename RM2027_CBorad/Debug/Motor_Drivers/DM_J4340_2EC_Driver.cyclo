@@ -1,9 +1,0 @@
-../Motor_Drivers/DM_ControlMode.h:43:24:DM_CommandID	6
-../Motor_Drivers/DM_CAN_Private.h:16:33:DM_SendFrame	4
-../Motor_Drivers/DM_J4340_2EC_Driver.c:13:6:DMJ4340_StructInit	2
-../Motor_Drivers/DM_J4340_2EC_Driver.c:30:19:DMJ4340_Init	7
-../Motor_Drivers/DM_J4340_2EC_Driver.c:63:19:DMJ4340_SendMIT	4
-../Motor_Drivers/DM_J4340_2EC_Driver.c:86:19:DMJ4340_SendPositionVelocity	6
-../Motor_Drivers/DM_J4340_2EC_Driver.c:107:19:DMJ4340_SendVelocity	4
-../Motor_Drivers/DM_J4340_2EC_Driver.c:128:19:DMJ4340_SendForcePosition	8
-../Motor_Drivers/DM_J4340_2EC_Driver.c:156:19:DMJ4340_Disable	2

@@ -9,6 +9,6 @@
 | `ClassicApp_KeyboardOverride()` | 返回键盘、单轮测试或急停是否接管 | 读取本测试的输入接管状态 |
 | `ClassicApp_Report()` | 无参数 | 在底盘轮询之后输出文本诊断或 JustFloat 波形 |
 
-车轮闭环、轮序和转向配置见 [Chassis_Wheels.c](../../Extern/Classic/Chassis_Wheels.c)。串口文本字段见 [Classic_Diagnostics.c](../../Letter/Classic_Diagnostics.c)。键控页面保留在 [keyboard.html](../../Test/Classic/keyboard.html)。
+车轮闭环、轮序和转向配置见 [Chassis_Wheels.c](../../Extern/Classic/Chassis_Wheels.c)。串口文本字段见 [Classic_Diagnostics.c](../../Letter/Classic_Diagnostics.c)。键控页面保留在 [keyboard.html](../../trash_can/Test/Classic/keyboard.html)。
 
 摇杆平移/旋转比例和更新周期在 `Extern/Classic/Chassis_Wheels.c`，单轮速度 PI、积分和电流限幅在 `Extern/Classic/Chassis_SpeedControl.c`。出现目标速度过高时先检查运动学与缩放，误差大或振荡时再按[底盘控制调参指南](../../Extern/Classic/底盘控制接口参数与调试指南.md)逐项调整。

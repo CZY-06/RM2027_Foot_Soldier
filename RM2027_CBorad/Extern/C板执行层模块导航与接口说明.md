@@ -13,6 +13,6 @@
 | [CAN_Tx.c](Common/CAN_Tx.c) | 各执行模块 | 跟踪 CAN 发送邮箱及完成状态 |
 | [FreeRTOS 业务任务调度](FreeRTOS_Task_Manager/FreeRTOS业务任务调度接口说明.md) | CubeMX FreeRTOS 任务入口 | 管理 ControlTask、DiagnosticsTask 和默认任务，提供周期、栈、堆统计 |
 
-下板由 `Applacation/Board/LowerBoard.c` 统一启动 CAN2 并分发 FIFO0 给执行模块。联动模式仲裁见 [OperatingMode.c](../Applacation/Remote_Control/OperatingMode.c)，底盘速度控制见 [底盘接口指南](Classic/底盘控制接口参数与调试指南.md)。上板颈部与俯仰执行已提取至本目录，新的 MIT 到位保持效果待实物复测，参数见 [云台执行接口指南](Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md)。操作和现场记录见 [Test/Gimbal](../Test/Gimbal/云台测试入口与接口调试指南.md)，公共输入映射见 [Remote_Control_test](../RC_Control_Computation/遥控输入接口与配置说明.md)。
+下板由 `Applacation/Board/LowerBoard.c` 统一启动 CAN2 并分发 FIFO0 给执行模块。联动模式仲裁见 [OperatingMode.c](../Applacation/Remote_Control/OperatingMode.c)，底盘速度控制见 [底盘接口指南](Classic/底盘控制接口参数与调试指南.md)。上板颈部与俯仰执行已提取至本目录，新的 MIT 到位保持效果待实物复测，参数见 [云台执行接口指南](Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md)。操作和现场记录见 [trash_can/Test/Gimbal](../trash_can/Test/Gimbal/云台测试入口与接口调试指南.md)，公共输入映射见 [Remote_Control_test](../RC_Control_Computation/遥控输入接口与配置说明.md)。
 
 公共收发与参数见 [CAN 发送跟踪和 UART1 环形缓冲](Common/CAN发送与UART1环形缓冲接口及调参说明.md)。

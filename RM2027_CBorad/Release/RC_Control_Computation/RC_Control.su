@@ -1,8 +1,0 @@
-../RC_Control_Computation/RC_Control.c:9:13:Offline	0	static
-../RC_Control_Computation/RC_Control.c:15:26:Arm	8	static
-../RC_Control_Computation/RC_Control.c:23:6:RC_StructInit	0	static
-../RC_Control_Computation/RC_Control.c:29:19:RC_Init	16	static
-../RC_Control_Computation/RC_Control.c:87:6:HAL_UARTEx_RxEventCallback	96	static
-../RC_Control_Computation/RC_Control.c:102:6:HAL_UART_ErrorCallback	8	static
-../RC_Control_Computation/RC_Control.c:111:6:RC_Poll	16	static,ignoring_inline_asm
-../RC_Control_Computation/RC_Control.c:126:6:RC_Read	16	static,ignoring_inline_asm

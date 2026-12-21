@@ -1,7 +1,0 @@
-../Extern/Classic/Chassis_Wheels.c:68:32:RemoteVelocity	3
-../Extern/Classic/Chassis_Wheels.c:199:26:SendGroup	4
-../Extern/Classic/Chassis_Wheels.c:62:6:Classic_TestKeyboardOverride	2
-../Extern/Classic/Chassis_Wheels.c:122:19:Classic_TestInit	7
-../Extern/Classic/Chassis_Wheels.c:170:6:Classic_ParseFeedback	5
-../Extern/Classic/Chassis_Wheels.c:225:6:Classic_TestPoll	94
-../Extern/Classic/Chassis_Wheels.c:584:6:Classic_VofaPoll	6

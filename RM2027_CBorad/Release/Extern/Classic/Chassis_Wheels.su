@@ -1,7 +1,0 @@
-../Extern/Classic/Chassis_Wheels.c:68:32:RemoteVelocity	48	static
-../Extern/Classic/Chassis_Wheels.c:199:26:SendGroup	48	static
-../Extern/Classic/Chassis_Wheels.c:62:6:Classic_TestKeyboardOverride	8	static
-../Extern/Classic/Chassis_Wheels.c:122:19:Classic_TestInit	128	static
-../Extern/Classic/Chassis_Wheels.c:170:6:Classic_ParseFeedback	16	static
-../Extern/Classic/Chassis_Wheels.c:225:6:Classic_TestPoll	232	static,ignoring_inline_asm
-../Extern/Classic/Chassis_Wheels.c:584:6:Classic_VofaPoll	80	static,ignoring_inline_asm

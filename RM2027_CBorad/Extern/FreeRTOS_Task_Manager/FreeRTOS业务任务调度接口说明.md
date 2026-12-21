@@ -70,8 +70,8 @@ Process_Manager_ReadStatistics(&status, false);
 在工程根目录执行。
 
 ```bash
-bash Test/FreeRTOS_Task_Manager/run_host_tests.sh
-bash Test/UART1_Buffer/run_host_tests.sh
+bash trash_can/Test/FreeRTOS_Task_Manager/run_host_tests.sh
+bash trash_can/Test/UART1_Buffer/run_host_tests.sh
 ./flash check --profile imu
 ./flash check --profile integrated
 ```

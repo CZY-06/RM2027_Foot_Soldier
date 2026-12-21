@@ -1,3 +1,0 @@
-../Extern/Common/CAN_Tx.c:12:6:TestCAN_TxPoll	24	static,ignoring_inline_asm
-../Extern/Common/CAN_Tx.c:26:19:TestCAN_Send	32	static
-../Extern/Common/CAN_Tx.c:50:6:TestCAN_Abort	16	static

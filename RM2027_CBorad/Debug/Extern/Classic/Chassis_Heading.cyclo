@@ -1,7 +1,0 @@
-../Extern/Classic/Chassis_Heading.c:12:14:Clamp	6
-../Extern/Classic/Chassis_Heading.c:23:6:Chassis_Heading_StructInit	2
-../Extern/Classic/Chassis_Heading.c:43:13:ValidConfig	24
-../Extern/Classic/Chassis_Heading.c:59:6:Chassis_Heading_Init	5
-../Extern/Classic/Chassis_Heading.c:98:6:Chassis_Heading_Reset	2
-../Extern/Classic/Chassis_Heading.c:114:13:EnterBranch	5
-../Extern/Classic/Chassis_Heading.c:144:7:Chassis_Heading_Update	24

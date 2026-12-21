@@ -1,5 +1,0 @@
-../Applacation/Board/LowerBoard.c:29:19:LowerBoard_Init	8
-../Applacation/Board/LowerBoard.c:62:6:HAL_CAN_RxFifo0MsgPendingCallback	6
-../Applacation/Board/LowerBoard.c:84:6:LowerBoard_ReadFrictionTelemetry	1
-../Applacation/Board/LowerBoard.c:90:6:LowerBoard_ReadFoldTelemetry	1
-../Applacation/Board/LowerBoard.c:95:6:LowerBoard_Poll	5

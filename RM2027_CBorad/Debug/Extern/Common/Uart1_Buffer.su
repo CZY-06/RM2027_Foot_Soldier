@@ -1,7 +1,0 @@
-../Extern/Common/Uart1_Buffer.c:23:19:Uart1_Buffer_Init	72	static,ignoring_inline_asm
-../Extern/Common/Uart1_Buffer.c:46:6:Uart1_Buffer_ReadByte	40	static,ignoring_inline_asm
-../Extern/Common/Uart1_Buffer.c:71:10:Uart1_Buffer_ReadBytes	32	static
-../Extern/Common/Uart1_Buffer.c:92:6:Uart1_Buffer_Write	56	static,ignoring_inline_asm
-../Extern/Common/Uart1_Buffer.c:124:6:Uart1_Buffer_WriteString	24	static
-../Extern/Common/Uart1_Buffer.c:133:6:Uart1_Buffer_GetStats	40	static,ignoring_inline_asm
-../Extern/Common/Uart1_Buffer.c:145:6:Uart1_Buffer_IRQHandler	40	static

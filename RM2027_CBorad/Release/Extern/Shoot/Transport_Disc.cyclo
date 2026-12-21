@@ -1,7 +1,0 @@
-../Extern/Shoot/Transport_Disc.c:106:13:ResetExecution	1
-../Extern/Shoot/Transport_Disc.c:186:13:SendCurrent	7
-../Extern/Shoot/Transport_Disc.c:116:19:Disc_TestInit	4
-../Extern/Shoot/Transport_Disc.c:152:6:Disc_ParseFeedback	13
-../Extern/Shoot/Transport_Disc.c:232:6:Disc_TestPoll	50
-../Extern/Shoot/Transport_Disc.c:401:6:Disc_Stop	4
-../Extern/Shoot/Transport_Disc.c:422:6:Disc_GetStatus	2

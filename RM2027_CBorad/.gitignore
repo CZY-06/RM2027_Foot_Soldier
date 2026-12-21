@@ -4,3 +4,7 @@
 .vscode/launch.json
 .vscode/ipch
 /.flash-lower
+/Debug/
+/Release/
+__pycache__/
+*.pyc
