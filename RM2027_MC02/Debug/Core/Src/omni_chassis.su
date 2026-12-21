@@ -1,8 +1,0 @@
-../Core/Src/omni_chassis.c:36:6:OmniChassis_StructInit	56	static
-../Core/Src/omni_chassis.c:45:16:PositiveFinite	16	static
-../Core/Src/omni_chassis.c:56:19:OmniChassis_Init	80	static
-../Core/Src/omni_chassis.c:114:19:OmniChassis_SetVelocity	64	static
-../Core/Src/omni_chassis.c:151:6:OmniChassis_Stop	8	static
-../Core/Src/omni_chassis.c:158:6:HAL_FDCAN_RxFifo0Callback	72	static
-../Core/Src/omni_chassis.c:191:16:WheelCurrent	48	static
-../Core/Src/omni_chassis.c:210:19:OmniChassis_Update	168	static,ignoring_inline_asm
