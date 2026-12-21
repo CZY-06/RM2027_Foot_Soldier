@@ -7,18 +7,21 @@
 C_SRCS += \
 ../Extern/Classic/Chassis_Brake.c \
 ../Extern/Classic/Chassis_Heading.c \
+../Extern/Classic/Chassis_Math.c \
 ../Extern/Classic/Chassis_SpeedControl.c \
 ../Extern/Classic/Chassis_Wheels.c 
 
 OBJS += \
 ./Extern/Classic/Chassis_Brake.o \
 ./Extern/Classic/Chassis_Heading.o \
+./Extern/Classic/Chassis_Math.o \
 ./Extern/Classic/Chassis_SpeedControl.o \
 ./Extern/Classic/Chassis_Wheels.o 
 
 C_DEPS += \
 ./Extern/Classic/Chassis_Brake.d \
 ./Extern/Classic/Chassis_Heading.d \
+./Extern/Classic/Chassis_Math.d \
 ./Extern/Classic/Chassis_SpeedControl.d \
 ./Extern/Classic/Chassis_Wheels.d 
 
@@ -30,7 +33,7 @@ Extern/Classic/%.o Extern/Classic/%.su Extern/Classic/%.cyclo: ../Extern/Classic
 clean: clean-Extern-2f-Classic
 
 clean-Extern-2f-Classic:
-	-$(RM) ./Extern/Classic/Chassis_Brake.cyclo ./Extern/Classic/Chassis_Brake.d ./Extern/Classic/Chassis_Brake.o ./Extern/Classic/Chassis_Brake.su ./Extern/Classic/Chassis_Heading.cyclo ./Extern/Classic/Chassis_Heading.d ./Extern/Classic/Chassis_Heading.o ./Extern/Classic/Chassis_Heading.su ./Extern/Classic/Chassis_SpeedControl.cyclo ./Extern/Classic/Chassis_SpeedControl.d ./Extern/Classic/Chassis_SpeedControl.o ./Extern/Classic/Chassis_SpeedControl.su ./Extern/Classic/Chassis_Wheels.cyclo ./Extern/Classic/Chassis_Wheels.d ./Extern/Classic/Chassis_Wheels.o ./Extern/Classic/Chassis_Wheels.su
+	-$(RM) ./Extern/Classic/Chassis_Brake.cyclo ./Extern/Classic/Chassis_Brake.d ./Extern/Classic/Chassis_Brake.o ./Extern/Classic/Chassis_Brake.su ./Extern/Classic/Chassis_Heading.cyclo ./Extern/Classic/Chassis_Heading.d ./Extern/Classic/Chassis_Heading.o ./Extern/Classic/Chassis_Heading.su ./Extern/Classic/Chassis_Math.cyclo ./Extern/Classic/Chassis_Math.d ./Extern/Classic/Chassis_Math.o ./Extern/Classic/Chassis_Math.su ./Extern/Classic/Chassis_SpeedControl.cyclo ./Extern/Classic/Chassis_SpeedControl.d ./Extern/Classic/Chassis_SpeedControl.o ./Extern/Classic/Chassis_SpeedControl.su ./Extern/Classic/Chassis_Wheels.cyclo ./Extern/Classic/Chassis_Wheels.d ./Extern/Classic/Chassis_Wheels.o ./Extern/Classic/Chassis_Wheels.su
 
 .PHONY: clean-Extern-2f-Classic
 

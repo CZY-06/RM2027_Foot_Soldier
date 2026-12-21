@@ -1,0 +1,7 @@
+../Extern/Common/Uart1_Buffer.c:23:19:Uart1_Buffer_Init	6
+../Extern/Common/Uart1_Buffer.c:46:6:Uart1_Buffer_ReadByte	8
+../Extern/Common/Uart1_Buffer.c:71:10:Uart1_Buffer_ReadBytes	7
+../Extern/Common/Uart1_Buffer.c:92:6:Uart1_Buffer_Write	8
+../Extern/Common/Uart1_Buffer.c:124:6:Uart1_Buffer_WriteString	4
+../Extern/Common/Uart1_Buffer.c:133:6:Uart1_Buffer_GetStats	2
+../Extern/Common/Uart1_Buffer.c:145:6:Uart1_Buffer_IRQHandler	10

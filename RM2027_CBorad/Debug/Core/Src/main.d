@@ -42,7 +42,7 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
  ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h \
  ../Core/Inc/can.h ../Core/Inc/main.h ../Core/Inc/dma.h ../Core/Inc/spi.h \
  ../Core/Inc/tim.h ../Core/Inc/usart.h ../Core/Inc/gpio.h \
- ../Core/Inc/Board_Config.h \
+ ../Extern/Common/Uart1_Buffer.h ../Core/Inc/Board_Config.h \
  ../RC_Control_Computation/Remote_Control_test.h \
  ../RC_Control_Computation/RC_Control.h ../RC_Control_Computation/DT7.h \
  ../RC_Control_Computation/ET08.h ../Applacation/Board/LowerBoard.h \
@@ -96,6 +96,7 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
 ../Core/Inc/tim.h:
 ../Core/Inc/usart.h:
 ../Core/Inc/gpio.h:
+../Extern/Common/Uart1_Buffer.h:
 ../Core/Inc/Board_Config.h:
 ../RC_Control_Computation/Remote_Control_test.h:
 ../RC_Control_Computation/RC_Control.h:

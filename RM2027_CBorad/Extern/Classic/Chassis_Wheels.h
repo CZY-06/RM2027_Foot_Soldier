@@ -6,6 +6,7 @@
 #define CLASSIC_TEST_H                    /*!< 防止重复包含 Chassis_Wheels.h。 */
 #include "stm32f4xx_hal.h"
 #include <stdbool.h>
+#include "Classic/Chassis_Math.h"
 
 #define CLASSIC_REDUCTION       (268.0f / 17.0f)  /*!< 底盘减速比，电机转子转速除以此值即为车轮转速。 */
 #define CLASSIC_WHEEL_RADIUS_M  0.076f    /*!< 全向轮半径（m），用于换算轮缘线速度。 */
@@ -45,6 +46,8 @@ typedef struct
   uint8_t RemoteOnline, RemoteArmed;   /*!< 接收状态、是否已回中取得控制资格。 */
   float ForwardMps, LeftMps, YawRadps; /*!< 当前选中的车体系请求，YawRadps 为航向环处理后的最终值。 */
   float IntentYawRadps;                /*!< 遥控/键鼠给出的开环转向意图，rad/s。 */
+  uint8_t TranslationHeadingSource;    /*!< 本轮小陀螺平移角来源，0 车体系、1 编码器、2 双 IMU。 */
+  float GimbalRelativeHeadingRad;      /*!< 平移转换采用的枪口相对底盘夹角，rad。 */
   float TargetScale;                   /*!< 四轮目标超过软件上限时的等比例缩放系数。 */
   uint8_t TargetSaturated;             /*!< 1 表示四轮目标曾按上限缩放。 */
   Classic_FeedbackTypeDef Feedback[4]; /*!< 右前、左前、左后、右后。 */
@@ -97,4 +100,6 @@ void Classic_ParseFeedback(const CAN_RxHeaderTypeDef *header, const uint8_t data
 void Classic_VofaPoll(void);
 void ClassicDiagnostics_Poll(void);
 bool Classic_TestKeyboardOverride(void);
+/** @brief 每轮提交已校验的枪口相对底盘角 rad 及来源，输入本地有效期 100 ms。 */
+void Classic_SetGimbalRelativeHeading(Chassis_GimbalHeadingSource source, float relativeHeadingRad);
 #endif

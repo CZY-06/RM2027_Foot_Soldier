@@ -9,5 +9,6 @@
 
 HAL_StatusTypeDef ShootObserve_Init(CAN_HandleTypeDef *can, UART_HandleTypeDef *uart);
 void ShootObserve_Poll(void);
+void ShootObserve_Report(void);
 
 #endif

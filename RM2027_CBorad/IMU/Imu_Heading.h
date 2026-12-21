@@ -75,6 +75,7 @@ typedef struct
   Imu_Heading_InitTypeDef Init;
   IMU_HandleTypeDef Estimate;
   uint64_t LastAttemptUs, RateWindowStartUs, StatWindowStartUs;
+  uint64_t LastFailureUs;                 /*!< 周期采样失败后的重试时间基准，µs。 */
   uint32_t RateWindowCount, AccelCount;
   bool Attempted, StatWindowStarted;
 } Imu_Heading_Handle;
@@ -83,6 +84,7 @@ void Imu_Heading_StructInit(Imu_Heading_InitTypeDef *init);
 bool Imu_Heading_InitConfigured(Imu_Heading_Handle *handle, const Imu_Heading_InitTypeDef *init);
 bool Imu_Heading_Init(Imu_Heading_Handle *handle, SPI_HandleTypeDef *spi);
 void Imu_Heading_Poll(Imu_Heading_Handle *handle);
+void Imu_Heading_PollPeriodic(Imu_Heading_Handle *handle);
 bool Imu_Heading_IsHealthy(Imu_Heading_Handle *handle);
 float Imu_Heading_WrapRad(float angleRad);
 #endif

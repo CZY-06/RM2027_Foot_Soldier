@@ -33,7 +33,8 @@ Applacation/Remote_Control/OperatingMode.o: \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
- ../RC_Control_Computation/DT7.h ../RC_Control_Computation/ET08.h
+ ../RC_Control_Computation/DT7.h ../RC_Control_Computation/ET08.h \
+ ../Extern/Common/Uart1_Buffer.h
 ../Applacation/Remote_Control/OperatingMode.h:
 ../RC_Control_Computation/Remote_Control_test.h:
 ../RC_Control_Computation/RC_Control.h:
@@ -69,3 +70,4 @@ Applacation/Remote_Control/OperatingMode.o: \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
 ../RC_Control_Computation/DT7.h:
 ../RC_Control_Computation/ET08.h:
+../Extern/Common/Uart1_Buffer.h:

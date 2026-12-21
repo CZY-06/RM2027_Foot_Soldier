@@ -3,8 +3,11 @@
   * @brief   A 选择遥控或键鼠，B/C/D 生成底盘、云台和 Shoot 输入意图。
   */
 #include "Remote_Control/OperatingMode.h"
+#include "Common/Uart1_Buffer.h"
 #include <stdlib.h>
 #include <string.h>
+
+#define KEYBOARD_RX_BUDGET 64U            /*!< 每个控制周期最多解释 64 个 UART1 接收事件。 */
 
 static Lower_ModeTypeDef mode = LOWER_ALL;
 static Lower_ControlTypeDef control;
@@ -110,14 +113,12 @@ static void ParseMouse(uint8_t byte, uint32_t now)
   mouseFrame[mouseLength++] = (char)byte;
 }
 
-static void PollKeyboard(uint32_t now)
+/** @brief 按接收顺序解释一个字节，报文错误撤销键鼠接管。 */
+static void ParseKeyboard(uint8_t key, bool error, uint32_t now)
 {
-  uint32_t status = USART1->SR;
-  if (!(status & (USART_SR_RXNE | USART_SR_ORE | USART_SR_FE | USART_SR_NE))) return;
-  uint8_t key = (uint8_t)USART1->DR;
   control.LastKey = key;
   control.KeyCount++;
-  if (status & (USART_SR_ORE | USART_SR_FE | USART_SR_NE))
+  if (error)
   {
     control.KeyErrors++;
     mouseReceiving = false;
@@ -181,6 +182,18 @@ static void PollKeyboard(uint32_t now)
 }
 
 /** @brief 每轮生成统一输入，运输请求只在 C 中/下档切入时触发一次。 */
+/** @brief 每个控制周期有界消费队列，避免串口流量占满控制任务。 */
+static void PollKeyboard(uint32_t now)
+{
+  for (unsigned count = 0U; count < KEYBOARD_RX_BUDGET; count++)
+  {
+    uint8_t key;
+    bool error;
+    if (!Uart1_Buffer_ReadByte(&key, &error)) break;
+    ParseKeyboard(key, error, now);
+  }
+}
+
 void LowerMode_Poll(const RemoteControlTest_InputTypeDef *input)
 {
   uint32_t now = HAL_GetTick();
@@ -198,7 +211,7 @@ void LowerMode_Poll(const RemoteControlTest_InputTypeDef *input)
   PollKeyboard(now);
   if (control.Key && now - lastKeyTick >= 150U) LowerControl_CancelKey();
   if (now - lastMouseTick >= 100U) mouseYaw = mousePitch = 0.0f;
-  bool centred = input->Forward == 0.0f && input->Left == 0.0f;
+  bool centred = input->Forward == 0.0f && input->Left == 0.0f && input->Turn == 0.0f;
   if (source != CONTROL_OFF && !control.Stop && now - changeTick >= 50U &&
       ((source == CONTROL_RADIO && centred) || (source == CONTROL_KEYBOARD && !control.WaitKey)))
   {
@@ -216,7 +229,9 @@ void LowerMode_Poll(const RemoteControlTest_InputTypeDef *input)
   control.RaiseRequested = active && lastRaiseRequested;
   if (active && LowerMode_Allows(LOWER_YAW))
   {
-#if !defined(RM2027_DISABLE_YAW)
+#if defined(RM2027_YAW_AXIS_TEST)
+    if (source == CONTROL_RADIO && input->SB == 1U) control.Yaw = input->Turn;
+#elif !defined(RM2027_DISABLE_YAW)
     bool radioSteersChassis = source == CONTROL_RADIO && input->SB != 0U && LowerMode_Allows(LOWER_CHASSIS);
     if (!radioSteersChassis) control.Yaw = source == CONTROL_RADIO ? input->Turn : mouseYaw;
 #endif
@@ -231,8 +246,8 @@ void LowerMode_Poll(const RemoteControlTest_InputTypeDef *input)
     {
       control.Forward = input->Forward;
       control.Left = input->Left;
-      control.Turn = 0.0f;
       control.Spin = input->SB == 0U;
+      control.Turn = control.Spin ? 0.0f : input->Turn;
     }
     else
     {
@@ -243,6 +258,10 @@ void LowerMode_Poll(const RemoteControlTest_InputTypeDef *input)
     }
   }
   /* B 上、中位允许运输，键鼠模式撤销运输资格。 */
+#if defined(RM2027_GIMBAL_WORLD)
+  if (source == CONTROL_RADIO && control.Spin && control.RaiseRequested && control.Raised &&
+      LowerMode_Allows(LOWER_YAW)) control.Yaw = input->Turn;
+#endif
   bool shootAllowed = source == CONTROL_RADIO && active &&
       LowerMode_Allows(LOWER_DISC) && (input->SB == 0U || input->SB == 1U) &&
       control.RaiseRequested && control.Raised;

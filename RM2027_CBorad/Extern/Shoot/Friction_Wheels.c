@@ -8,7 +8,6 @@
 #include <math.h>
 
 #define FRICTION_COMMAND_ID 0x200U      /*!< 上板 C620 ID 3、4 的电流组帧。 */
-#define FRICTION_SEND_PERIOD_MS 10U    /*!< 摩擦轮常规指令发送间隔，ms。 */
 
 typedef struct
 {
@@ -25,6 +24,7 @@ static const Friction_Params parameters[FRICTION_WHEEL_COUNT] = {
 
 static CAN_HandleTypeDef *canBus;
 static TestCAN_TxTypeDef frictionTx;
+static bool driveFramePending;
 static M3508_HandleTypeDef motors[FRICTION_WHEEL_COUNT];
 static Friction_WheelState wheels[FRICTION_WHEEL_COUNT];
 static bool initialized;
@@ -58,6 +58,8 @@ static void ResetWheel(Friction_WheelState *wheel)
 
 static void StopAll(void)
 {
+  if (driveFramePending && frictionTx.Pending) TestCAN_Abort(&frictionTx);
+  driveFramePending = false;
   for (unsigned i = 0U; i < FRICTION_WHEEL_COUNT; ++i)
   {
     Friction_WheelState *wheel = &wheels[i];
@@ -98,6 +100,7 @@ static HAL_StatusTypeDef SendCommand(uint32_t now, bool force)
   if (status == HAL_OK)
   {
     lastSendTick = now;
+    driveFramePending = running && (wheels[0].Output != 0 || wheels[1].Output != 0);
   }
   return status;
 }
@@ -174,6 +177,20 @@ bool Friction_ParseFeedback(const CAN_RxHeaderTypeDef *header, const uint8_t dat
     }
   }
   return false;
+}
+
+/** @brief 供上板调度查询，只有有待发动作时才抢占一次双轴发送时隙。 */
+bool Friction_SendDue(uint32_t now, bool enable)
+{
+  if (!initialized) return false;
+  if (running && !enable) return true;
+  if (enable && !running && !faulted)
+  {
+    return FeedbackFresh(&wheels[FRICTION_WHEEL_RIGHT], now) &&
+           FeedbackFresh(&wheels[FRICTION_WHEEL_LEFT], now);
+  }
+  return (enable || braking || stopFrames != 0U) &&
+      now - lastSendTick >= FRICTION_SEND_PERIOD_MS;
 }
 
 void Friction_Poll(uint32_t now, bool enable)

@@ -2,6 +2,7 @@
   * @file    Chassis_Wheels.c
   * @brief   CAN2 四轮速度闭环与遥控、键盘控制仲裁。
   */
+#include "Common/Uart1_Buffer.h"
 #include "Classic/Chassis_Wheels.h"
 #include "Board_Config.h"
 #include "Remote_Control/OperatingMode.h"
@@ -10,6 +11,7 @@
 #include "Remote_Control_test.h"
 #include "Chassis_SpeedControl.h"
 #include "Chassis_Brake.h"
+#include "Classic/Chassis_Math.h"
 #if defined(RM2027_PID_TUNE_DIAG)
 #include "Rate_Step_Test.h"
 #endif
@@ -24,11 +26,12 @@
 
 #define CONTROL_MS      10U               /*!< 底盘轮速控制的最短更新间隔（ms）。 */
 #define MAX_AGE_MS      50U               /*!< 轮速反馈及控制更新间隔的有效时限（ms）。 */
+#define GIMBAL_HEADING_AGE_MS 100U        /*!< 调用者提交平移夹角快照的本地有效期，ms。 */
 #define RUN_MS         500U     /* 单轮诊断持续时间，四轮驾驶按持续输入运行。 */
 #define TARGET_MPS       3.80f  /*!< 键盘平移速度及遥控器满杆平移速度，m/s。 */
 #define TARGET_MANUAL_YAW_RADPS 4.00f /* 键盘/遥控手动满杆旋转速度，rad/s。 */
 #define TARGET_SPIN_RADPS 3.00f /* B 上位小陀螺固定自转给定，rad/s。 */
-#define CLASSIC_MAX_TARGET_RPM 6500.0f /* 四轮目标转子转速软件上限，超出时统一等比缩放。 */
+#define CLASSIC_MAX_TARGET_RPM 6500.0f /*!< 四轮目标转子 rpm 上限，小陀螺优先分配旋转，其余组合同比缩放。 */
 #define SINGLE_WHEEL_CURRENT 900.0f  /* 保留的单轮诊断给定，正式驾驶使用独立速度 PI。 */
 
 #define VOFA_CHANNEL_COUNT 14U            /*!< VOFA 波形输出每组采样包含的通道数。 */
@@ -50,12 +53,25 @@ static TestCAN_TxTypeDef wheelTx;
 static uint8_t txTracked;
 static uint8_t stopPending;
 static Chassis_BrakeTypeDef brake;
+static Chassis_GimbalHeadingSource gimbalHeadingSource;
+static float gimbalRelativeHeadingRad;
+static uint32_t gimbalHeadingTick;
 #if defined(RM2027_CHASSIS_HEADING)
 static Imu_Heading_Handle imuHeading;
 static Chassis_Heading_Handle headingControl;
 static uint8_t imuInitialized;
 static uint8_t headingInitialized;
 #endif
+
+/** @brief 控制入口每轮提交已校验的新鲜夹角及来源。 */
+void Classic_SetGimbalRelativeHeading(Chassis_GimbalHeadingSource source, float relativeHeadingRad)
+{
+  bool valid = (source == CHASSIS_GIMBAL_HEADING_ENCODER || source == CHASSIS_GIMBAL_HEADING_DUAL_IMU) &&
+      isfinite(relativeHeadingRad);
+  gimbalHeadingSource = valid ? source : CHASSIS_GIMBAL_HEADING_NONE;
+  gimbalRelativeHeadingRad = valid ? remainderf(relativeHeadingRad, 6.28318530718f) : 0.0f;
+  gimbalHeadingTick = HAL_GetTick();
+}
 
 /* ID 顺序：右前、左前、左后、右后。正转对应逆时针切向为 +1。 */
 static const int8_t wheelDirection[4] = {1, 1, 1, 1};
@@ -74,6 +90,14 @@ static ChassisVelocity_TypeDef RemoteVelocity(const Lower_ControlTypeDef *contro
   {
     forward /= norm;
     left /= norm;
+  }
+  if (control->Spin && control->Source == CONTROL_RADIO &&
+      gimbalHeadingSource != CHASSIS_GIMBAL_HEADING_NONE &&
+      HAL_GetTick() - gimbalHeadingTick < GIMBAL_HEADING_AGE_MS)
+  {
+    Chassis_RotateTranslation(gimbalRelativeHeadingRad, &forward, &left);
+    classic_status.TranslationHeadingSource = gimbalHeadingSource;
+    classic_status.GimbalRelativeHeadingRad = gimbalRelativeHeadingRad;
   }
   float yawRadps = control->Spin ? TARGET_SPIN_RADPS : control->Turn * TARGET_MANUAL_YAW_RADPS;
   return (ChassisVelocity_TypeDef){forward * TARGET_MPS, left * TARGET_MPS, yawRadps};
@@ -221,15 +245,15 @@ static HAL_StatusTypeDef SendGroup(const int16_t current[4])
   return status;
 }
 
-/** @brief 主循环运行四轮速度闭环，断反馈后发送零电流。 */
+/** @brief 控制任务运行四轮速度闭环，断反馈后发送零电流。 */
 void Classic_TestPoll(void)
 {
   if (testCAN == NULL) return;
 #if defined(RM2027_CHASSIS_HEADING)
-  /* 在主循环每次进入时采样，保证 1 kHz IMU 读取不受 10 ms 控制周期限制。 */
+  /* 1 ms 控制任务每次采样，四轮速度环继续按内部 10 ms 周期更新。 */
   if (imuInitialized)
   {
-    Imu_Heading_Poll(&imuHeading);
+    Imu_Heading_PollPeriodic(&imuHeading);
   }
 #endif
   ObserveTxResults();
@@ -240,6 +264,8 @@ void Classic_TestPoll(void)
     return;
   }
   int16_t rpm[4];
+  classic_status.TranslationHeadingSource = CHASSIS_GIMBAL_HEADING_NONE;
+  classic_status.GimbalRelativeHeadingRad = 0.0f;
   int16_t feedbackCurrent[4];
   uint8_t online = 0U;
   uint32_t mask = __get_PRIMASK();
@@ -353,7 +379,7 @@ void Classic_TestPoll(void)
     else if (control->Source == CONTROL_RADIO && rcOnline && previous != CLASSIC_KEYBOARD && previous != CLASSIC_SINGLE_WHEEL)
     {
       ChassisVelocity_TypeDef remote = RemoteVelocity(control);
-      if (rc.Forward == 0.0f && rc.Left == 0.0f)
+      if (rc.Forward == 0.0f && rc.Left == 0.0f && rc.Turn == 0.0f)
       {
         classic_status.RemoteArmed = 1U;
       }
@@ -492,26 +518,46 @@ void Classic_TestPoll(void)
     float targetRPM[4] = {0};
     if (group)
     {
-      float peakRPM = 0.0f;
-      for (uint8_t i = 0U; i < 4U; i++)
+      if (control->Spin && source == CLASSIC_REMOTE)
       {
-        /* 轮缘速度经减速比换算为转子 rpm。 */
-        float mps = wheelDirection[i] * speeds.Radps[i] * CLASSIC_WHEEL_RADIUS_M;
-        targetRPM[i] = mps / metresPerRotorRPM;
-        float magnitude = fabsf(targetRPM[i]);
-        if (magnitude > peakRPM)
+        float translationScale = 1.0f;
+        uint8_t saturated = 0U;
+        if (!Chassis_MixOmniTargets(&geometry, velocity.ForwardMps, velocity.LeftMps,
+                                    velocity.YawRadps, CLASSIC_REDUCTION, CLASSIC_MAX_TARGET_RPM,
+                                    targetRPM, &translationScale, &saturated))
         {
-          peakRPM = magnitude;
+          classic_status.Stopping = 1U;
+          LowerControl_CancelKey();
+          for (uint8_t i = 0U; i < 4U; i++) Chassis_SpeedControl_Reset(&speedControllers[i]);
+          return;
         }
+        classic_status.TargetScale = translationScale;
+        classic_status.TargetSaturated = saturated != 0U;
+        for (uint8_t i = 0U; i < 4U; i++) targetRPM[i] *= wheelDirection[i];
       }
-      if (peakRPM > CLASSIC_MAX_TARGET_RPM)
+      else
       {
-        float scale = CLASSIC_MAX_TARGET_RPM / peakRPM;
-        classic_status.TargetScale = scale;
-        classic_status.TargetSaturated = 1U;
+        float peakRPM = 0.0f;
         for (uint8_t i = 0U; i < 4U; i++)
         {
-          targetRPM[i] *= scale;
+          /* 轮缘速度经减速比换算为转子 rpm。 */
+          float mps = wheelDirection[i] * speeds.Radps[i] * CLASSIC_WHEEL_RADIUS_M;
+          targetRPM[i] = mps / metresPerRotorRPM;
+          float magnitude = fabsf(targetRPM[i]);
+          if (magnitude > peakRPM)
+          {
+            peakRPM = magnitude;
+          }
+        }
+        if (peakRPM > CLASSIC_MAX_TARGET_RPM)
+        {
+          float scale = CLASSIC_MAX_TARGET_RPM / peakRPM;
+          classic_status.TargetScale = scale;
+          classic_status.TargetSaturated = 1U;
+          for (uint8_t i = 0U; i < 4U; i++)
+          {
+            targetRPM[i] *= scale;
+          }
         }
       }
       for (uint8_t i = 0U; i < 4U; i++)
@@ -578,13 +624,12 @@ void Classic_TestPoll(void)
 }
 
 /**
-  * @brief  在主循环中发送所选轮位的 JustFloat 波形。
-  * @note   USART1 TX 由本函数负责，采样间隔为 10 ms。
+  * @brief  诊断任务采样所选轮位的 JustFloat 波形并整帧入队。
+  * @note   USART1 TX 由公共缓冲 IRQ 负责，采样间隔为 10 ms。
   */
 void Classic_VofaPoll(void)
 {
   static uint8_t frame[VOFA_CHANNEL_COUNT * sizeof(float) + 4U];
-  static size_t position = sizeof(frame);
   static uint32_t lastSampleTick;
   static uint32_t sampleNumber;
 
@@ -593,14 +638,6 @@ void Classic_VofaPoll(void)
     return;
   }
 
-  if (position < sizeof(frame))
-  {
-    if ((USART1->SR & USART_SR_TXE) != 0U)
-    {
-      USART1->DR = frame[position++];
-    }
-    return;
-  }
 
   uint32_t now = HAL_GetTick();
   if (now - lastSampleTick < VOFA_SAMPLE_MS)
@@ -632,5 +669,5 @@ void Classic_VofaPoll(void)
   memcpy(frame, channel, sizeof(channel));
   const uint8_t tail[4] = {0x00U, 0x00U, 0x80U, 0x7FU};
   memcpy(frame + sizeof(channel), tail, sizeof(tail));
-  position = 0U;
+  (void)Uart1_Buffer_Write(frame, sizeof(frame));
 }

@@ -1,12 +1,14 @@
 # RM2027 C 板工程导航
 
-**[烧录方式](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md)**　默认 `./flash`，电脑只接下板 DAP，经 CAN1 更新上板并经 SWD 更新下板。两板须先安装分区引导。裸机双 DAP 联调使用 `./flash dual`。
+**当前正式基线为 `gimbal-world`。** 2026 年 12 月 21 日，用户确认该配对固件在实车上能正常运行，细节优化继续记录。该配置包含底盘航向、Yaw、颈部升降、俯仰、摩擦轮、拨盘与双 IMU。
 
-模块测试统一用 `./flash --profile <项目>`，整车航向与云台联调用 `./flash --profile integrated`。双 DAP 保留引导升级用 `./flash dual --profile <项目>` 并指定上下板序列号。Gimbal 位置回传用 `./flash --profile gimbal`，航向用 `./flash --profile heading`，Shoot 用 `./flash --profile shoot`。追加 `check` 可仅构建。各测试保留配套引导，工程内普通 PlatformIO 上传会提示改用该入口。完整命令见 [模块测试接手说明](Test/模块测试编译烧录与串口接手说明.md)。
+```bash
+pio run -e cboard_world_lower -e cboard_world_upper
+./flash check --profile gimbal-world
+./flash --profile gimbal-world
+```
 
-默认升级构建 `auto_app_lower` 和 `auto_app_upper`，分别基于遥控桥接下板和折叠角度环上板。独立航向测试用 `cboard_heading_debug`，正式基础环境为 `cboard_lower` 和 `cboard_upper`。 [板卡与构建配置](platformio.ini) · [当前工程进度](当前工程进度情况.md)
-
-测试人员按模块选择构建、烧录和串口入口见[模块测试编译烧录与串口接手说明](Test/模块测试编译烧录与串口接手说明.md)。
+命令在本工程目录执行。正式基线显式选择 `gimbal-world`，沿用单 DAP 或双 DAP 分区流程。`integrated` 为航向与折叠联调配置，Yaw 停用。无参数 `./flash` 仍选择日常遥控桥接组合。只构建时用 `check`。 [烧录方式](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md) · [模块测试接手说明](Test/模块测试编译烧录与串口接手说明.md)
 
 首次在 CubeIDE 修改 `.ioc` 或重新生成代码，见 [STM32CubeIDE 自动生成目录与维护说明](STM32CubeIDE自动生成目录与维护说明.md)。
 
@@ -14,15 +16,16 @@
 
 ## 应用与执行
 
-`Core/Src/main.c` 初始化外设并按板卡角色选择入口。下板由 `LowerBoard_Init()` 统一启动 CAN2，接收回调将 FIFO0 报文分给各机构。`LowerBoard_Poll()` 更新输入和控制权限，再调用三个应用。应用层公开初始化、轮询接口，执行层负责反馈、闭环和电机报文。
+`Core/Src/main.c` 初始化外设并按板卡角色选择入口。下板由 `LowerBoard_Init()` 统一启动 CAN2，接收回调将 FIFO0 报文分给各机构。`LowerBoard_Poll()` 更新输入和控制权限，再调用三个应用。上板整车由 `UpperGimbal_Poll()` 分发双轴和摩擦轮，`Upper_Transport` 管理俯仰意图、摩擦轮时隙和上板姿态回传。应用层公开初始化、轮询接口，执行层负责反馈、闭环和电机报文。
 
 | 模块 | 封装职责 | 接口与实现入口 |
 | --- | --- | --- |
-| 下板调度 | 管理共享 CAN2 的启动顺序、反馈分发和主循环调用顺序。 | [应用总览](Applacation/应用层模块导航与调用说明.md) · [板卡调度接口速查表](Applacation/Board/上下板初始化与调用接口说明.md) |
+| 下板调度 | 管理共享 CAN2 的启动顺序、反馈分发和控制调用顺序。 | [应用总览](Applacation/应用层模块导航与调用说明.md) · [板卡调度接口速查表](Applacation/Board/上下板初始化与调用接口说明.md) |
 | Classic 底盘 | 对外提供四轮初始化、轮询、诊断。执行层把车体速度转换成四个轮速目标，按 C620 的组帧发送电流给定。 | [Classic 接口速查表](Applacation/Classic/Classic底盘应用接口与参数说明.md) · [四轮状态与单轮测试](Test/Classic/底盘测试入口与调试指南.md) |
-| Gimbal 云台 | 按角色调用相应轴。下板 Yaw 读取达妙反馈和 MIT 量程，管理接管、使能及位置目标。上板折叠、俯仰的限位读取实现在 `Test/Gimbal`。 | [Gimbal 接口速查表](Applacation/Gimbal/Gimbal云台应用接口与参数说明.md) · [Yaw 状态与诊断](Test/Gimbal/云台测试入口与接口调试指南.md) · [云台限位读取](Test/Gimbal/云台测试入口与接口调试指南.md) |
+| Gimbal 云台 | `Extern/Gimbal` 封装 Yaw 相对角/世界航向控制、上板姿态、颈部 MIT 到位保持、俯仰随动与手动操作及折叠协调。`gimbal-world` 配对验证世界保持与小陀螺枪口平移，`gimbal-prefold` 验证折叠前顺序，`neck-tune` 提供独立颈部调参。 | [Gimbal 应用接口](Applacation/Gimbal/Gimbal云台应用接口与参数说明.md) · [云台执行接口与调参](Extern/Gimbal/云台Yaw与颈部俯仰执行接口及调参说明.md) · [云台测试与记录](Test/Gimbal/云台测试入口与接口调试指南.md) |
 | Shoot 运输拨盘 | 封装 M2006 + C610 的输入接管、转子反馈和速度 PI，使用下板 CAN2 的 ID 5。 | [Shoot 接口速查表](Applacation/Shoot/Shoot拨盘应用接口与参数说明.md) · [运输拨盘实现](Extern/Shoot/Transport_Disc.c) |
-| 公共 CAN 发送 | 各执行模块用自己的请求记录提交帧、轮询邮箱完成状态，并按需中止待发请求。 | [CAN_Tx.h](Extern/Common/CAN_Tx.h) · [CAN 过滤器说明](CAN过滤器Bank说明.md) |
+| 任务调度 | 复用已有 ControlTask 与 DiagnosticsTask，1 ms 控制和 10 ms 诊断，输出 SYS 周期、栈、堆与串口统计。 | [FreeRTOS 调度与参数](Extern/FreeRTOS_Task_Manager/FreeRTOS业务任务调度接口说明.md) |
+| 公共通信 | CAN 邮箱状态跟踪与 UART1 中断环形收发，键鼠有界消费、日志整帧入队。 | [公共通信接口与参数](Extern/Common/CAN发送与UART1环形缓冲接口及调参说明.md) · [CAN 过滤器说明](CAN过滤器Bank说明.md) |
 
 串口文本状态输出统一放在工程根目录的 [Letter](Letter/串口状态输出字段与调试说明.md)。
 

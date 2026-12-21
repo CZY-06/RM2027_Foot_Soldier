@@ -20,6 +20,13 @@ typedef struct
   bool Online;
   bool Failsafe;
   uint32_t LastGoodTick, GoodFrames, BadFrames, LostFrames, UartErrors;
+  bool DmaCircular;                     /*!< true 表示当前使用循环 DMA。 */
+  uint32_t DmaIdleEvents;                /*!< USART IDLE 通知累计次数。 */
+  uint32_t DmaHalfEvents;                /*!< DMA 半传输通知累计次数。 */
+  uint32_t DmaFullEvents;                /*!< DMA 全传输通知累计次数。 */
+  uint32_t DmaRestarts;                  /*!< 错误后成功重新启动 DMA 的次数。 */
+  uint32_t DmaRestartFailures;           /*!< 错误后重新启动 DMA 失败的次数。 */
+  uint32_t RxOverruns;                   /*!< 事件队列满或 DMA 覆盖导致的丢弃次数。 */
   union { DT7_StateTypeDef DT7; ET08_StateTypeDef ET08; } Input;
 } RC_StateTypeDef;
 

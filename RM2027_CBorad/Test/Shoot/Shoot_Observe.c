@@ -2,6 +2,7 @@
   * @file    Shoot_Observe.c
   * @brief   观察上板两个无减速箱摩擦轮，周期发送零电流。
   */
+#include "Common/Uart1_Buffer.h"
 #include "Shoot_Observe.h"
 #include "../Gimbal/Upper_Board/Upper_Motor_Config.h"
 #include <stdio.h>
@@ -85,6 +86,13 @@ void ShootObserve_Poll(void)
     }
     lastSend = now;
   }
+}
+
+/** @brief 低优先级输出摩擦轮只读快照。 */
+void ShootObserve_Report(void)
+{
+  if (bus == NULL) return;
+  uint32_t now = HAL_GetTick();
   if (now - lastReport < 200U) return;
   lastReport = now;
   unsigned index = nextReport;
@@ -102,6 +110,6 @@ void ShootObserve_Poll(void)
       (unsigned)(frames != 0U && now - lastTick <= 100U), rpm, (unsigned long)frames);
   if (length > 0 && (unsigned)length < sizeof(line))
   {
-    (void)HAL_UART_Transmit(serial, (uint8_t *)line, (uint16_t)length, 10U);
+    (void)Uart1_Buffer_Write((const uint8_t *)line, (uint16_t)length);
   }
 }

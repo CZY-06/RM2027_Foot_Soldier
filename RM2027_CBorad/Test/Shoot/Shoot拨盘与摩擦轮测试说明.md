@@ -16,8 +16,14 @@
 | 接口 | 参数 | 功能 |
 | --- | --- | --- |
 | `ShootObserve_Init(can, uart)` | 上板 CAN2 和 UART1 句柄 | 初始化摩擦轮反馈观察 |
-| `ShootObserve_Poll()` | 无参数 | 周期输出左右摩擦轮状态 |
+| `ShootObserve_Poll()` / `ShootObserve_Report()` | 无参数 | ControlTask 周期发送零给定，DiagnosticsTask 输出左右反馈 |
 | `ShootApp_Init(can)` / `ShootApp_Poll()` | 下板 CAN2 句柄 / 无参数 | 初始化并轮询 ID 5 运输拨盘 |
 | `ShootTest_ParseFeedback()` / `ShootTest_Report()` | 收到的 CAN 反馈 / 无参数 | 更新并输出 ID 5 状态 |
 
 目标转速、电流限幅和速度 PI 位于执行层参数中。先完成摩擦轮方向、转速反馈和拨盘行程实测，再改对应参数。测试命令见 `run_host_tests.sh` 和本目录 `platformio.ini`。
+
+## Shoot 联调复测
+
+独立 `shoot` 用于静态反馈。联动使用 `integrated`，配置和步骤见 [模块测试流程](../模块测试编译烧录与串口接手说明.md#shoot-吐球机构测试流程)。上板颈部与俯仰持续工作时观察 `FRIC` 转速和 `LOWER fready`，确认新调度仍能稳定启停。下板观察 `DISC end/fb_ok`，`end=1` 表示达到位置与速度窗口，`end=2` 表示动作中失去权限。结合 `target-pos` 和现场状况记录带载结果。
+
+主机回归在工程根目录执行 `bash Test/Shoot/run_host_tests.sh`。CAN2 共享时序由 `bash Test/Gimbal/Fold_Angle/run_host_tests.sh` 检查，模拟单条在途帧时覆盖摩擦轮 10 ms 发送、双轴交替和撤销输出。执行接口与参数表见 [Shoot 执行层](../../Extern/Shoot/摩擦轮与运输拨盘执行接口说明.md)。

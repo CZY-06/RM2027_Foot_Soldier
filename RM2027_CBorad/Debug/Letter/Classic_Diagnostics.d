@@ -1,5 +1,5 @@
 Letter/Classic_Diagnostics.o: ../Letter/Classic_Diagnostics.c \
- ../Extern/Classic/Chassis_Wheels.h \
+ ../Extern/Common/Uart1_Buffer.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h \
  ../Core/Inc/stm32f4xx_hal_conf.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h \
@@ -30,6 +30,8 @@ Letter/Classic_Diagnostics.o: ../Letter/Classic_Diagnostics.c \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
+ ../Extern/Classic/Chassis_Wheels.h ../Extern/Classic/Chassis_Math.h \
+ ../Wheel_kinematics/OmniWheel.h ../Wheel_kinematics/WheelKinematics.h \
  ../RC_Control_Computation/Remote_Control_test.h \
  ../RC_Control_Computation/RC_Control.h ../RC_Control_Computation/DT7.h \
  ../RC_Control_Computation/ET08.h \
@@ -38,7 +40,7 @@ Letter/Classic_Diagnostics.o: ../Letter/Classic_Diagnostics.c \
  ../Core/Inc/Board_Config.h ../Applacation/Board/LowerBoard.h \
  ../TWO_Borad_Connect/Two_Board.h ../Extern/Shoot/Transport_Disc.h \
  ../Core/Inc/can.h ../Core/Inc/main.h
-../Extern/Classic/Chassis_Wheels.h:
+../Extern/Common/Uart1_Buffer.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h:
@@ -69,6 +71,10 @@ Letter/Classic_Diagnostics.o: ../Letter/Classic_Diagnostics.c \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
+../Extern/Classic/Chassis_Wheels.h:
+../Extern/Classic/Chassis_Math.h:
+../Wheel_kinematics/OmniWheel.h:
+../Wheel_kinematics/WheelKinematics.h:
 ../RC_Control_Computation/Remote_Control_test.h:
 ../RC_Control_Computation/RC_Control.h:
 ../RC_Control_Computation/DT7.h:

@@ -1,8 +1,9 @@
-../Extern/Classic/Chassis_Wheels.c:62:6:Classic_TestKeyboardOverride	8	static
-../Extern/Classic/Chassis_Wheels.c:68:32:RemoteVelocity	72	static
-../Extern/Classic/Chassis_Wheels.c:122:19:Classic_TestInit	128	static
-../Extern/Classic/Chassis_Wheels.c:170:6:Classic_ParseFeedback	24	static
-../Extern/Classic/Chassis_Wheels.c:185:13:ObserveTxResults	16	static
-../Extern/Classic/Chassis_Wheels.c:199:26:SendGroup	56	static
-../Extern/Classic/Chassis_Wheels.c:225:6:Classic_TestPoll	296	static,ignoring_inline_asm
-../Extern/Classic/Chassis_Wheels.c:584:6:Classic_VofaPoll	88	static,ignoring_inline_asm
+../Extern/Classic/Chassis_Wheels.c:67:6:Classic_SetGimbalRelativeHeading	24	static
+../Extern/Classic/Chassis_Wheels.c:78:6:Classic_TestKeyboardOverride	8	static
+../Extern/Classic/Chassis_Wheels.c:84:32:RemoteVelocity	72	static
+../Extern/Classic/Chassis_Wheels.c:146:19:Classic_TestInit	128	static
+../Extern/Classic/Chassis_Wheels.c:194:6:Classic_ParseFeedback	24	static
+../Extern/Classic/Chassis_Wheels.c:209:13:ObserveTxResults	16	static
+../Extern/Classic/Chassis_Wheels.c:223:26:SendGroup	56	static
+../Extern/Classic/Chassis_Wheels.c:249:6:Classic_TestPoll	304	static,ignoring_inline_asm
+../Extern/Classic/Chassis_Wheels.c:630:6:Classic_VofaPoll	88	static,ignoring_inline_asm

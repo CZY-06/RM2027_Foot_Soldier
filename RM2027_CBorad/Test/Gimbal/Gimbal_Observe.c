@@ -2,6 +2,7 @@
   * @file    Gimbal_Observe.c
   * @brief   折叠与俯仰 DM-J4310-2EC 的失能状态反馈观察。
   */
+#include "Common/Uart1_Buffer.h"
 #include "Gimbal_Observe.h"
 #if defined(RM2027_GIMBAL_RELAY)
 #include "Gimbal_Relay.h"
@@ -224,6 +225,17 @@ void Gimbal_TestPoll(void)
       (gimbal_fold_feedback.Frames != 0U) &&
       (now - gimbal_fold_feedback.LastTick <= FEEDBACK_TIMEOUT_MS);
 
+#if defined(RM2027_GIMBAL_RELAY)
+  /* CAN1 分包发布与发送由同一个控制任务顺序执行。 */
+  Gimbal_TestReport();
+#endif
+}
+
+/** @brief 位置观察输出，UART 版本由诊断任务调用。 */
+void Gimbal_TestReport(void)
+{
+  if (testCAN == NULL || testUART == NULL) return;
+  uint32_t now = HAL_GetTick();
   if (now - lastReportTick < REPORT_PERIOD_MS)
   {
     return;
@@ -233,12 +245,12 @@ void Gimbal_TestPoll(void)
   static unsigned reportAxis;
   volatile Gimbal_FoldFeedbackTypeDef *feedback =
       reportAxis == 0U ? &gimbal_fold_feedback : &gimbal_pitch_feedback;
-  feedback->Online = feedback->Frames != 0U && now - feedback->LastTick <= FEEDBACK_TIMEOUT_MS;
   const char *name = reportAxis == 0U ? "FOLD" : "PITCH";
   reportAxis ^= 1U;
   uint32_t irq = __get_PRIMASK();
   __disable_irq();
   Gimbal_FoldFeedbackTypeDef snapshot = *feedback;
+  snapshot.Online = snapshot.Frames != 0U && now - snapshot.LastTick <= FEEDBACK_TIMEOUT_MS;
   __set_PRIMASK(irq);
 #if defined(RM2027_GIMBAL_RELAY)
   GimbalRelay_Publish(name[0] == 'F' ? 0U : 1U, &snapshot);
@@ -262,7 +274,7 @@ void Gimbal_TestPoll(void)
       (unsigned long)testCAN->Instance->ESR);
   if (length > 0 && (size_t)length < sizeof(reportLine))
   {
-    (void)HAL_UART_Transmit(testUART, (uint8_t *)reportLine, (uint16_t)length, 40U);
+    (void)Uart1_Buffer_Write((const uint8_t *)reportLine, (uint16_t)length);
   }
 #endif
 }

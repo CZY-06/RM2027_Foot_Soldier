@@ -28,6 +28,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "Common/Uart1_Buffer.h"
 #include "Board_Config.h"
 #ifdef CAN_AUTOBOOT
 #include "auto_boot.h"
@@ -35,11 +36,10 @@
 #include "Remote_Control_test.h"
 #if defined(RM2027_IMU_DIAG)
 #include "Imu_Diagnostic.h"
+#elif defined(RM2027_FOLD_UPPER_APP)
+#include "Gimbal/Upper_Gimbal.h"
 #elif defined(RM2027_FOLD_ANGLE_TEST)
 #include "Fold_Angle_Test.h"
-#if defined(RM2027_UPPER_TRANSPORT)
-#include "Upper_Transport.h"
-#endif
 #endif
 #if defined(RM2027_GIMBAL_RELAY)
 #include "Gimbal_Relay.h"
@@ -127,12 +127,14 @@ int main(void)
   MX_TIM10_Init();
   MX_CAN2_Init();
   /* USER CODE BEGIN 2 */
+  if (Uart1_Buffer_Init(&huart1) != HAL_OK) Error_Handler();
 #if defined(RM2027_IMU_DIAG)
   ImuDiagnostic_Init();
+#elif defined(RM2027_FOLD_UPPER_APP)
+  NeckPitch_InitTypeDef config;
+  NeckPitch_StructInit(&config);
+  if (UpperGimbal_Init(&hcan1, &hcan2, &config) != HAL_OK) Error_Handler();
 #elif defined(RM2027_FOLD_ANGLE_TEST)
-#if defined(RM2027_UPPER_TRANSPORT)
-  if (UpperTransport_Init(&hcan1, &hcan2) != HAL_OK) Error_Handler();
-#endif
   FoldAngle_InitTypeDef config;
   FoldAngle_StructInit(&config);
   if (FoldAngle_Init(&hcan1, &hcan2, &huart1, &config) != HAL_OK) Error_Handler();

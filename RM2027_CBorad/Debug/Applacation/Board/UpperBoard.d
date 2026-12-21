@@ -1,5 +1,5 @@
 Applacation/Board/UpperBoard.o: ../Applacation/Board/UpperBoard.c \
- ../Applacation/Board/UpperBoard.h \
+ ../Extern/Common/Uart1_Buffer.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h \
  ../Core/Inc/stm32f4xx_hal_conf.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h \
@@ -30,8 +30,8 @@ Applacation/Board/UpperBoard.o: ../Applacation/Board/UpperBoard.c \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
- ../Core/Inc/Board_Config.h
-../Applacation/Board/UpperBoard.h:
+ ../Applacation/Board/UpperBoard.h ../Core/Inc/Board_Config.h
+../Extern/Common/Uart1_Buffer.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h:
@@ -62,4 +62,5 @@ Applacation/Board/UpperBoard.o: ../Applacation/Board/UpperBoard.c \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
+../Applacation/Board/UpperBoard.h:
 ../Core/Inc/Board_Config.h:

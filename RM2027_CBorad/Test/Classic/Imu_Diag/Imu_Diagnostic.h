@@ -7,4 +7,6 @@
 
 void ImuDiagnostic_Init(void);
 void ImuDiagnostic_Poll(void);
+void ImuDiagnostic_ControlPoll(void);
+void ImuDiagnostic_ReportPoll(void);
 #endif

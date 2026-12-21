@@ -1,1 +1,11 @@
-../Extern/FreeRTOS_Task_Manager/Process_Manager.c:39:6:Process_Manager_DefaultTask	1
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:50:6:Process_Manager_RecordFault	2
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:84:6:Process_Manager_ReadStatistics	3
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:104:17:CyclesToUs	1
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:109:13:ControlWork	1
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:140:13:DiagnosticsWork	1
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:162:13:WaitPeriod	2
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:171:6:Process_Manager_DefaultTask	1
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:179:6:Process_Manager_ControlTask	13
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:221:13:SampleMemory	3
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:232:13:ReportStatistics	5
+../Extern/FreeRTOS_Task_Manager/Process_Manager.c:274:6:Process_Manager_DiagnosticsTask	3

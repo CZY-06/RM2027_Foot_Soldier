@@ -32,5 +32,6 @@ extern volatile Gimbal_FoldFeedbackTypeDef gimbal_pitch_feedback;
 
 HAL_StatusTypeDef Gimbal_TestInit(CAN_HandleTypeDef *can, UART_HandleTypeDef *uart);
 void Gimbal_TestPoll(void);
+void Gimbal_TestReport(void);
 
 #endif /* GIMBAL_OBSERVE_H */

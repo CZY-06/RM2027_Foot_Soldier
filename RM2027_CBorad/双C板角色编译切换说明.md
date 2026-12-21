@@ -6,34 +6,29 @@
 
 | 角色 | 宏及值 | 连接的电机 | 当前正式固件行为 |
 | --- | --- | --- | --- |
-| 下 C 板 | `RM2027_ROLE_LOWER = 1U` | CAN2 上的四轮 M3508（ID 1～4）、运输拨盘 M2006（ID 5）、Yaw J4310（ID/Master ID 6） | 接收遥控及键盘鼠标，执行底盘与 Yaw，生成上板控制意图。定量拨盘动作尚待标定，正式应用保持拨盘零电流 |
-| 上 C 板 | `RM2027_ROLE_UPPER = 2U` | CAN2 上的折叠 J4310（1/1）、俯仰 J4310（2/2）、右摩擦轮 M3508（ID 3）、左摩擦轮 M3508（ID 4） | 接收 CAN1 意图、发送心跳并输出 UART1 状态。电机运动执行待测试与标定 |
+| 下 C 板 | `RM2027_ROLE_LOWER = 1U` | CAN2 上的四轮 M3508（ID 1～4）、运输拨盘 M2006（ID 5）、Yaw J4310（ID/Master ID 6） | 接收遥控及键盘鼠标，执行底盘与 Yaw，生成上板控制意图。按摩擦轮就绪和授权状态执行单球请求 |
+| 上 C 板 | `RM2027_ROLE_UPPER = 2U` | CAN2 上的折叠 J4310（1/1）、俯仰 J4310（2/2）、右摩擦轮 M3508（ID 3）、左摩擦轮 M3508（ID 4） | 按下板意图运行颈部、俯仰和摩擦轮，回传心跳、状态及 IMU 航向 |
 
-CAN1 用于两板互连。双板通信已实现周期控制意图、心跳和 100 ms 超时归零，实物链路仍待验证。[通信接口速查表](TWO_Borad_Connect/双C板CAN1通信接口与超时说明.md)
+CAN1 用于两板互连。双板通信已实现周期控制意图、心跳和 100 ms 超时归零，实车已能运行，超时边界与各项性能待复测。[通信接口速查表](TWO_Borad_Connect/双C板CAN1通信接口与超时说明.md)
 
 ## PlatformIO 选择方式
 
-在 `RM2027_CBorad` 工程目录执行命令。根目录 [platformio.ini](platformio.ini) 定义了两个正式构建环境：
+在 `RM2027_CBorad` 工程目录执行命令。根目录 [platformio.ini](platformio.ini) 定义两份正式整车构建环境。
 
 | 操作 | 下 C 板 | 上 C 板 |
 | --- | --- | --- |
-| 编译 | `pio run -e cboard_lower` | `pio run -e cboard_upper` |
-| 配套应用烧录 | `./flash --profile classic` 更新两板 | `./flash --profile classic` 更新两板 |
-| 固件输出 | `.pio/build/cboard_lower/firmware.elf` | `.pio/build/cboard_upper/firmware.elf` |
+| 编译 | `pio run -e cboard_world_lower` | `pio run -e cboard_world_upper` |
+| 产物 | `.pio/build/cboard_world_lower/firmware.elf` | `.pio/build/cboard_world_upper/firmware.elf` |
+| 双板配套打包 | `./flash check --profile gimbal-world` | 同一命令 |
+| 单 DAP 应用升级 | `./flash --profile gimbal-world` | 同一命令 |
 
-两个环境分别在编译参数中定义 `RM2027_BOARD_ROLE`。因此使用 PlatformIO 时，直接选择环境即可，无需为了上下板切换修改头文件。
+双 DAP 使用 `./flash dual --profile gimbal-world` 并指定上下板序列号。两种方式都使用配套分区引导。首次安装与接线见 [烧录说明](Flashing_Methods/单DAP与双DAP烧录及模块联调操作指南.md)。
 
-同时检查两块板的编译：
+`pio run` 默认还是基础下板 `cboard_lower`，`cboard_upper` 是基础上板。`integrated` 对应用于航向和折叠联调的停用 Yaw 组合，无参数 `./flash` 对应日常遥控桥接。正式基线请显式选择 `gimbal-world`。
 
-```bash
-pio run -e cboard_lower -e cboard_upper
-```
+## STM32CubeIDE 基础工程选择方式
 
-当前 `default_envs = cboard_lower`，所以 `pio run` 默认编译下板。普通上传由构建脚本拦截，保留分区引导的测试入口为 `./flash --profile …`。已安装分区引导的两板走默认的 [`./flash` 单 DAP 双板升级](Flashing_Methods/Single_DAP/单DAP升级与自动启动接口指南.md)。需要对两块裸机联调板分别烧录时，使用 [`./flash dual`](Flashing_Methods/Dual_DAP/双DAP按序列号烧录说明.md)。
-
-## STM32CubeIDE 选择方式
-
-[Board_Config.h](Core/Inc/Board_Config.h) 中的当前定义为：
+CubeIDE 当前用于基础构建和外设配置。正式配对镜像由上述 PlatformIO 入口生成。[Board_Config.h](Core/Inc/Board_Config.h) 中的定义为：
 
 ```c
 #define RM2027_ROLE_LOWER 1U
@@ -58,7 +53,7 @@ pio run -e cboard_lower -e cboard_upper
 
 ## 当前云台限位读取
 
-上板正式固件和云台观察测试使用不同的配置入口。当前优先测试折叠与俯仰位置，测试文件保存在 `Test/Gimbal/`。
+折叠与俯仰位置观察使用 `gimbal` 专项，测试文件保存在 `Test/Gimbal/`。
 
 从 C 板工程根目录执行：
 
@@ -88,9 +83,10 @@ pio run -c Test/Gimbal/platformio.ini -e cboard_upper
 
 | 文件 | 作用 |
 | --- | --- |
-| [main.c](Core/Src/main.c) | 根据角色和测试宏选择初始化及主循环入口 |
+| [main.c](Core/Src/main.c) | 根据角色和测试宏选择初始化入口 |
 | [LowerBoard.c](Applacation/Board/LowerBoard.c) | 下板应用调度、CAN2 启动与电机反馈分发 |
-| [UpperBoard.c](Applacation/Board/UpperBoard.c) | 上板 CAN1 接收、心跳和状态观察 |
+| [Upper_Gimbal.c](Applacation/Gimbal/Upper_Gimbal.c) | 整车上板云台编排、CAN 收发与轮询 |
+| [UpperBoard.c](Applacation/Board/UpperBoard.c) | 基础上板 CAN1 接收、心跳和状态观察 |
 | [Board_Config.h](Core/Inc/Board_Config.h) | 角色常量、默认角色和有效值检查 |
 | [platformio.ini](platformio.ini) | 正式上下板的编译参数与源码选择 |
 

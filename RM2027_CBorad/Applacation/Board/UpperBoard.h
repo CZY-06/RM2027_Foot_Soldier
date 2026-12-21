@@ -9,5 +9,6 @@
 
 HAL_StatusTypeDef UpperBoard_Init(CAN_HandleTypeDef *can);
 void UpperBoard_Poll(void);
+void UpperBoard_Report(void);
 
 #endif

@@ -117,7 +117,11 @@ void MX_FREERTOS_Init(void) {
   ControlTaskHandle = osThreadNew(StartControlTask, NULL, &ControlTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  if (defaultTaskHandle == NULL) Error_Handler();
+  if (defaultTaskHandle == NULL || DiagnosticsTaskHandle == NULL || ControlTaskHandle == NULL)
+  {
+    Process_Manager_RecordFault(PROCESS_FAULT_TASK_CREATION, 0U);
+    Error_Handler();
+  }
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -150,11 +154,7 @@ void StartDefaultTask(void *argument)
 void StartDiagnosticsTask(void *argument)
 {
   /* USER CODE BEGIN StartDiagnosticsTask */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  Process_Manager_DiagnosticsTask(argument);
   /* USER CODE END StartDiagnosticsTask */
 }
 
@@ -168,11 +168,7 @@ void StartDiagnosticsTask(void *argument)
 void StartControlTask(void *argument)
 {
   /* USER CODE BEGIN StartControlTask */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
+  Process_Manager_ControlTask(argument);
   /* USER CODE END StartControlTask */
 }
 

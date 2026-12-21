@@ -42,7 +42,7 @@
     Imu_Heading_StructInit(&cfg);
     cfg.Spi = &hspi1;
     if (!Imu_Heading_InitConfigured(&imu, &cfg)) return;
-    /* 主循环调用 Imu_Heading_Poll(&imu)，读取 imu.Status。 */
+    /* ControlTask 每 1 ms 调用 Imu_Heading_PollPeriodic(&imu)，读取 imu.Status。 */
 
 现有两参数 Imu_Heading_Init(&imu, &hspi1) 使用相同的 C 板默认配置。共享时可从 Status 取得 SampleValid、GyroRawRadps、LastSampleUs，每个时间戳只分发一次。更换芯片时，由新驱动提供相同单位的样本，通用层仅需 IMU.c 和 IMU.h。
 
@@ -132,3 +132,16 @@ heading=... targetHeading=... recapture=... fault=... scale=... sat=...
 - 仅使用板载 BMI088 陀螺仪积分相对航向，无磁力计/视觉绝对航向修正，长时间会漂移；静置漂移需实测记录。
 - 上电标定需要底盘静止；运动状态下会重开标定窗口，期间走 IMU 回退分支。
 - 当前仅提供独立调试入口 `cboard_heading_debug`，未在默认 `cboard_gimbal_rc_lower` 中启用 `RM2027_CHASSIS_HEADING`，需实车确认符号和参数后再决定是否并入默认联调环境。
+
+## RTOS 周期采样入口
+
+| 接口或参数 | 含义 | 何时使用或调整 |
+| --- | --- | --- |
+| `Imu_Heading_Poll(handle)` | 内部按 `SamplePeriodUs` 限频的原高频轮询入口 | 高频单线程轮询调用 |
+| `Imu_Heading_PollPeriodic(handle)` | 由外部周期保证采样时机，按真实微秒间隔积分 | 本工程 ControlTask 每 1 ms 调用，避免 999/1001 µs 唤醒抖动造成再次限频丢样 |
+| 周期采样失败退避 | 失败结束后 10 ms 再试 | 驱动 SPI 超时期间避免每个 tick 反复等待 |
+| `LastFailureUs` | 每个句柄记录最近采样失败时间 | 每实例保存，诊断使用状态快照 |
+
+上下板分别持有自己的物理 IMU 实例。DWT 计数器启用时保留当前值，任务启动继续累计，避免采样时间戳被重置。SPI 读取故障和长间隔继续按原保护更新无效、丢样及标定状态。
+
+主机执行 `bash Test/Classic/Heading/run_host_tests.sh`，其中新增 999/1001 µs 交替唤醒仍采满 1000 次、10 ms 失败退避和恢复检查。板端通过 IMU 与 SYS 日志共同确认采样率、抖动和控制预算。

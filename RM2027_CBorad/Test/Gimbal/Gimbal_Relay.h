@@ -10,5 +10,6 @@
 HAL_StatusTypeDef GimbalRelay_Init(CAN_HandleTypeDef *can, UART_HandleTypeDef *uart);
 void GimbalRelay_Publish(unsigned axis, const Gimbal_FoldFeedbackTypeDef *state);
 void GimbalRelay_Poll(void);
+void GimbalRelay_Report(void);
 
 #endif

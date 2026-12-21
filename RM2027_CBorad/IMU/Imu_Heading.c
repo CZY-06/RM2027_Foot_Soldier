@@ -22,9 +22,8 @@ static uint64_t NowUs(void)
   if (!enabled)
   {
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-    DWT->CYCCNT = 0U;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-    previousCycles = 0U;
+    previousCycles = DWT->CYCCNT;
     totalCycles = 0U;
     enabled = true;
   }
@@ -105,7 +104,7 @@ static void ReadAccelSample(Imu_Heading_Handle *handle)
 /**
   * @brief  主循环高频调用；每 1 ms 读取一帧陀螺仪，按实际采样间隔积分航向。
   */
-void Imu_Heading_Poll(Imu_Heading_Handle *handle)
+static void PollInternal(Imu_Heading_Handle *handle, bool periodic)
 {
   if (handle == NULL)
   {
@@ -120,7 +119,9 @@ void Imu_Heading_Poll(Imu_Heading_Handle *handle)
 
   uint64_t nowUs = NowUs();
   uint32_t tick = HAL_GetTick();
-  if (handle->Attempted && nowUs - handle->LastAttemptUs < handle->Init.SamplePeriodUs)
+  if (handle->Attempted &&
+      ((periodic && !status->SampleValid && nowUs - handle->LastFailureUs < 10000U) ||
+       (!periodic && nowUs - handle->LastAttemptUs < handle->Init.SamplePeriodUs)))
   {
     status->Healthy = status->SampleValid && status->Calibrated &&
         (tick - status->LastSampleTickMs <= handle->Init.FreshTimeoutMs);
@@ -133,6 +134,7 @@ void Imu_Heading_Poll(Imu_Heading_Handle *handle)
   if (!BMI088_ReadGyroBlock(&status->Device, block) ||
       block[0] != BMI088_GYRO_CHIP_ID_VALUE)
   {
+    handle->LastFailureUs = NowUs();
     status->SampleErrors++;
     status->SampleValid = false;
     status->Healthy = false;
@@ -238,6 +240,18 @@ void Imu_Heading_Poll(Imu_Heading_Handle *handle)
 
   status->Healthy = status->SampleValid && status->Calibrated &&
       (tick - status->LastSampleTickMs <= handle->Init.FreshTimeoutMs);
+}
+
+/** @brief 高频轮询入口，使用实例配置的内部采样间隔。 */
+void Imu_Heading_Poll(Imu_Heading_Handle *handle)
+{
+  PollInternal(handle, false);
+}
+
+/** @brief 由控制任务每 1 ms 调用，按实际间隔积分，失败后等待 10 ms 重试。 */
+void Imu_Heading_PollPeriodic(Imu_Heading_Handle *handle)
+{
+  PollInternal(handle, true);
 }
 
 bool Imu_Heading_IsHealthy(Imu_Heading_Handle *handle)

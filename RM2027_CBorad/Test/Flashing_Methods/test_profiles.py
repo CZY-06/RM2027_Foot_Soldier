@@ -47,7 +47,9 @@ class Profiles(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for name in (profiles.CONFIG, "platformio.ini", "Test/Gimbal/platformio.ini"):
+        for name in (profiles.CONFIG, "platformio.ini", "Test/Gimbal/platformio.ini",
+                     "Test/Gimbal/yaw_platformio.ini", "Test/Gimbal/yaw_lower.ini",
+                     "Test/Gimbal/angle_platformio.ini", "Test/Gimbal/fold_angle.ini"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
@@ -71,6 +73,48 @@ class Profiles(unittest.TestCase):
         config.read(path)
         self.assertEqual(config["env:profile_app_lower"]["extends"], "env:cboard_heading_debug")
         self.assertIn("${env:cboard_heading_debug.build_flags}", config["env:profile_app_lower"]["build_flags"])
+
+    def test_yaw_axis_uses_dedicated_entry_and_existing_partition_workflow(self):
+        with patch.object(profiles, "ROOT", self.root):
+            path, _, _ = profiles.create_config("yaw-axis")
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(path)
+        self.assertIn("Test/Gimbal/yaw_lower.ini", config["platformio"]["extra_configs"])
+        self.assertEqual(config["env:profile_app_lower"]["extends"], "env:cboard_yaw_axis_test")
+        self.assertEqual(config["env:profile_app_upper"]["extends"], "env:cboard_upper")
+        self.assertIn("-DVECT_TAB_OFFSET=0x10200U", config["env:profile_app_lower"]["build_flags"])
+
+    def test_prefold_pairs_upper_permit_and_lower_yaw_coordinator(self):
+        with patch.object(profiles, "ROOT", self.root):
+            path, _, _ = profiles.create_config("gimbal-prefold")
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(path)
+        self.assertEqual(config["env:profile_app_lower"]["extends"], "env:cboard_prefold_lower")
+        self.assertEqual(config["env:profile_app_upper"]["extends"], "env:cboard_prefold_upper")
+        self.assertIn("Test/Gimbal/yaw_lower.ini", config["platformio"]["extra_configs"])
+        self.assertIn("-DCAN_AUTOBOOT", config["env:profile_app_upper"]["build_flags"])
+
+    def test_world_pairs_upper_attitude_and_lower_heading_environments(self):
+        with patch.object(profiles, "ROOT", self.root):
+            path, _, _ = profiles.create_config("gimbal-world")
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(path)
+        self.assertEqual(config["env:profile_app_lower"]["extends"], "env:cboard_world_lower")
+        self.assertEqual(config["env:profile_app_upper"]["extends"], "env:cboard_world_upper")
+        self.assertEqual(config["platformio"]["extra_configs"].strip(), "platformio.ini")
+        self.assertIn("-DVECT_TAB_OFFSET=0x10200U", config["env:profile_app_lower"]["build_flags"])
+
+    def test_neck_tune_uses_isolated_fold_pair(self):
+        with patch.object(profiles, "ROOT", self.root):
+            path, _, _ = profiles.create_config("neck-tune")
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(path)
+        self.assertIn("Test/Gimbal/fold_angle.ini", config["platformio"]["extra_configs"])
+        for role in ("lower", "upper"):
+            entry = config["env:profile_app_" + role]
+            self.assertEqual(entry["extends"], "env:cboard_neck_tune_" + role)
+            self.assertIn("-DVECT_TAB_OFFSET=0x10200U", entry["build_flags"])
+        self.assertIn("-DCAN_AUTOBOOT", config["env:profile_app_upper"]["build_flags"])
 
     def run_link_script(self, name, role="", targets=()):
         module = ModuleType("SCons.Script")

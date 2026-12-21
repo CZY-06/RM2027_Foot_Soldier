@@ -106,7 +106,7 @@ int main(void)
     step(10U);
     Disc_GetStatus(&status);
     assert(status.State == 0U && status.PendingBalls == 0U);
-    assert(status.FeedSequence == 1U);
+    assert(status.FeedSequence == 1U && status.EndReason == DISC_END_SETTLED && status.FeedbackFresh);
     unsigned before = sendCount;
     step(10U);
     step(10U);
@@ -128,7 +128,7 @@ int main(void)
     step(10U);
     Disc_GetStatus(&status);
     assert(status.State == 0U && status.PendingBalls == 0U);
-    assert(sentCurrent == 0);
+    assert(sentCurrent == 0 && status.EndReason == DISC_END_PERMISSION);
 
     /* 卡球超时 20000 ms。 */
     permitted();
@@ -145,7 +145,7 @@ int main(void)
     assert(status.State == 1U);
     step(10U);
     Disc_GetStatus(&status);
-    assert(status.State == 0U && status.Fault == 1U);
+    assert(status.State == 0U && status.Fault == 1U && status.EndReason == DISC_END_TIMEOUT);
 
     /* 电机错误码立即停止。 */
     permitted();
@@ -155,7 +155,7 @@ int main(void)
     feedback(0U, 0, 0, 6U);
     step(10U);
     Disc_GetStatus(&status);
-    assert(status.State == 0U && status.Fault == 4U);
+    assert(status.State == 0U && status.Fault == 4U && status.EndReason == DISC_END_MOTOR);
     puts("Transport disc PASS: FeedSequence consume once, single/four queue, busy drop, permission loss, timeout and motor error");
     return 0;
 }

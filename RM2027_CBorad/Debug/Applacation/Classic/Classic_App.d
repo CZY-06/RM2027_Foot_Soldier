@@ -30,7 +30,9 @@ Applacation/Classic/Classic_App.o: ../Applacation/Classic/Classic_App.c \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
- ../Extern/Classic/Chassis_Wheels.h ../Core/Inc/Board_Config.h
+ ../Extern/Classic/Chassis_Wheels.h ../Extern/Classic/Chassis_Math.h \
+ ../Wheel_kinematics/OmniWheel.h ../Wheel_kinematics/WheelKinematics.h \
+ ../Core/Inc/Board_Config.h
 ../Applacation/Classic/Classic_App.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
@@ -63,4 +65,7 @@ Applacation/Classic/Classic_App.o: ../Applacation/Classic/Classic_App.c \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
 ../Extern/Classic/Chassis_Wheels.h:
+../Extern/Classic/Chassis_Math.h:
+../Wheel_kinematics/OmniWheel.h:
+../Wheel_kinematics/WheelKinematics.h:
 ../Core/Inc/Board_Config.h:

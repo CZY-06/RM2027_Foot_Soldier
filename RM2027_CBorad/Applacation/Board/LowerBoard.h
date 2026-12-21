@@ -10,7 +10,9 @@
 
 HAL_StatusTypeDef LowerBoard_Init(CAN_HandleTypeDef *can);
 void LowerBoard_Poll(void);
+void LowerBoard_Report(void);
 bool LowerBoard_ReadFrictionTelemetry(TwoBoard_FrictionTelemetryTypeDef *telemetry);
 void LowerBoard_ReadFoldTelemetry(TwoBoard_FoldTelemetryTypeDef *out);
+bool LowerBoard_ReadHeadingTelemetry(TwoBoard_HeadingTelemetryTypeDef *out);
 
 #endif /* LOWER_BOARD_H */

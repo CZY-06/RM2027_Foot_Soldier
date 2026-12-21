@@ -43,6 +43,7 @@ cd RM2027_CBorad
 | 角速度阶跃 | `./flash check --profile rate-step` | `./flash --profile rate-step` |
 | Gimbal 双轴位置回传 | `./flash check --profile gimbal` | `./flash --profile gimbal` |
 | Gimbal 角度环 | `./flash check --profile gimbal-angle` | `./flash --profile gimbal-angle` |
+| Gimbal 颈部 PID 调参 | `./flash check --profile neck-tune` | `./flash --profile neck-tune` |
 | Shoot 观察 | `./flash check --profile shoot` | `./flash --profile shoot` |
 | 遥控与云台桥接 | `./flash check --profile remote` | `./flash --profile remote` |
 

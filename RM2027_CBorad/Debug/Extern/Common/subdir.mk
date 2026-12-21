@@ -5,13 +5,16 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
-../Extern/Common/CAN_Tx.c 
+../Extern/Common/CAN_Tx.c \
+../Extern/Common/Uart1_Buffer.c 
 
 OBJS += \
-./Extern/Common/CAN_Tx.o 
+./Extern/Common/CAN_Tx.o \
+./Extern/Common/Uart1_Buffer.o 
 
 C_DEPS += \
-./Extern/Common/CAN_Tx.d 
+./Extern/Common/CAN_Tx.d \
+./Extern/Common/Uart1_Buffer.d 
 
 
 # Each subdirectory must supply rules for building sources it contributes
@@ -21,7 +24,7 @@ Extern/Common/%.o Extern/Common/%.su Extern/Common/%.cyclo: ../Extern/Common/%.c
 clean: clean-Extern-2f-Common
 
 clean-Extern-2f-Common:
-	-$(RM) ./Extern/Common/CAN_Tx.cyclo ./Extern/Common/CAN_Tx.d ./Extern/Common/CAN_Tx.o ./Extern/Common/CAN_Tx.su
+	-$(RM) ./Extern/Common/CAN_Tx.cyclo ./Extern/Common/CAN_Tx.d ./Extern/Common/CAN_Tx.o ./Extern/Common/CAN_Tx.su ./Extern/Common/Uart1_Buffer.cyclo ./Extern/Common/Uart1_Buffer.d ./Extern/Common/Uart1_Buffer.o ./Extern/Common/Uart1_Buffer.su
 
 .PHONY: clean-Extern-2f-Common
 

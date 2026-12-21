@@ -64,7 +64,7 @@
           <div class="body">
             <label class="field-label" for="target">测试项目</label>
             <select id="target">
-              <option value="cboard_lower">Classic · 基础上下板</option><option value="integrated">整车 · 航向与云台联调</option><option value="heading">Classic · 航向联调</option><option value="tune">Classic · T/H/R 调参</option><option value="imu">Classic · IMU 只读</option><option value="imu_rc">Classic · 遥控与 IMU</option><option value="gimbal">Gimbal · 双轴位置回传</option><option value="gimbal_angle">Gimbal · 折叠角度环</option><option value="shoot">Shoot · 上下板测试</option><option value="remote">Remote_Control · 桥接下板</option>
+              <option value="cboard_lower">Classic · 基础上下板</option><option value="integrated">整车 · 航向与云台联调</option><option value="heading">Classic · 航向联调</option><option value="tune">Classic · T/H/R 调参</option><option value="imu">Classic · IMU 只读</option><option value="imu_rc">Classic · 遥控与 IMU</option><option value="gimbal">Gimbal · 双轴位置回传</option><option value="gimbal_angle">Gimbal · 折叠角度环</option><option value="neck_tune">Gimbal · 颈部 PID 调参</option><option value="shoot">Shoot · 上下板测试</option><option value="remote">Remote_Control · 桥接下板</option>
             </select>
             <div id="commands" class="build-command"></div>
             <div class="copy-row"><button id="copyBuild">复制编译命令</button><button id="copyUpload">复制烧录命令</button></div>
@@ -87,10 +87,11 @@
       imu_rc: ['./flash check --profile imu-rc', './flash --profile imu-rc'],
       gimbal: ['./flash check --profile gimbal', './flash --profile gimbal'],
       gimbal_angle: ['./flash check --profile gimbal-angle', './flash --profile gimbal-angle'],
+      neck_tune: ['./flash check --profile neck-tune', './flash --profile neck-tune'],
       shoot: ['./flash check --profile shoot', './flash --profile shoot'],
       remote: ['./flash check --profile remote', './flash --profile remote'],
     };
-    const typeCategory = { SYS:'system', IMU:'system', ET08:'classic', LOWER:'classic', CLASSIC:'classic', HEAD:'classic', TUNE:'classic', FOLD:'gimbal', FOLD_CTL:'gimbal', PITCH:'gimbal', UPPER:'gimbal', SHOOT:'shoot', FRICTION:'shoot' };
+    const typeCategory = { SYS:'system', IMU:'system', ET08:'classic', LOWER:'classic', CLASSIC:'classic', HEAD:'classic', TUNE:'classic', FOLD:'gimbal', FOLD_CTL:'gimbal', FOLD_OBS:'gimbal', NECKPID:'gimbal', PITCH:'gimbal', UPPER:'gimbal', SHOOT:'shoot', DISC:'shoot', FRIC:'shoot', FRICTION:'shoot' };
     const state = { port:null, reader:null, reading:false, paused:false, filter:'all', query:'', lines:[], byteCount:0, totalLines:0 };
     const decoder = new TextDecoder();
     const encoder = new TextEncoder();
@@ -113,7 +114,7 @@
       document.getElementById('send').disabled = !connected;
     }
     function classify(line) {
-      const match = line.match(/(?:^|\s)(FOLD_CTL|CLASSIC|FRICTION|SHOOT|UPPER|PITCH|FOLD|ET08|LOWER|HEAD|TUNE|IMU|SYS)\b/);
+      const match = line.match(/(?:^|\s)(FOLD_OBS|FOLD_CTL|NECKPID|CLASSIC|FRICTION|FRIC|DISC|SHOOT|UPPER|PITCH|FOLD|ET08|LOWER|HEAD|TUNE|IMU|SYS)\b/);
       const tag = match ? match[1] : 'LOG';
       return { tag, category:typeCategory[tag] || 'other' };
     }

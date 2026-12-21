@@ -38,6 +38,8 @@ extern CAN_TypeDef test_can2;
 
 #define CAN_TSR_TXOK0 (1UL << 1)
 #define CAN_TSR_RQCP0 (1UL << 0)
+#define CAN_TSR_ALST0 (1UL << 2)          /*!< 模拟发送仲裁丢失标志。 */
+#define CAN_TSR_TERR0 (1UL << 3)          /*!< 模拟发送总线错误标志。 */
 #define POSITION_VAL(V) ((uint32_t)__builtin_ctz((unsigned)(V)))
 
 typedef struct
@@ -57,16 +59,30 @@ typedef struct
     uint32_t FilterIdHigh, FilterIdLow, FilterMaskIdHigh, FilterMaskIdLow;
 } CAN_FilterTypeDef;
 
-typedef struct { uint32_t dummy; } UART_HandleTypeDef;
+typedef struct { uint32_t dummy; } SPI_HandleTypeDef;
+typedef struct { uint32_t dummy; } GPIO_TypeDef;
 
 static inline uint32_t __get_PRIMASK(void) { return 0U; }
 static inline void __disable_irq(void) {}
 static inline void __set_PRIMASK(uint32_t value) { (void)value; }
 
-typedef struct { uint32_t SR, DR; } Test_USART_TypeDef;
+typedef struct { uint32_t SR, DR, CR1, CR3; } USART_TypeDef;
+typedef struct
+{
+  USART_TypeDef *Instance;
+  void *hdmarx, *hdmatx;
+} UART_HandleTypeDef;
+typedef USART_TypeDef Test_USART_TypeDef;
 extern Test_USART_TypeDef test_usart1;
 #define USART1 (&test_usart1)              /*!< 模拟下板键盘输入串口。 */
+static inline void __DMB(void) {}
+#define USART_SR_PE (1U << 0)             /*!< 奇偶校验错误。 */
+#define USART_CR1_TXEIE (1U << 7)          /*!< 发送寄存器空中断。 */
+#define USART_CR1_RXNEIE (1U << 5)         /*!< 接收中断。 */
+#define USART_CR1_PEIE (1U << 8)           /*!< 奇偶错误中断。 */
+#define USART_CR3_EIE (1U << 0)            /*!< 错误中断。 */
 #define USART_SR_RXNE (1U << 5)            /*!< 接收数据就绪。 */
+#define USART_SR_TXE (1U << 7)             /*!< 发送数据寄存器空。 */
 #define USART_SR_ORE  (1U << 3)            /*!< 接收溢出。 */
 #define USART_SR_NE   (1U << 2)            /*!< 噪声错误。 */
 #define USART_SR_FE   (1U << 1)            /*!< 帧错误。 */

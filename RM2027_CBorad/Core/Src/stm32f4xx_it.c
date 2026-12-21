@@ -22,6 +22,7 @@
 #include "stm32f4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "Common/Uart1_Buffer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -262,5 +263,10 @@ void CAN2_RX0_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
+/** @brief USART1 buffered console interrupt, NVIC configured in CubeIDE. */
+void USART1_IRQHandler(void)
+{
+  Uart1_Buffer_IRQHandler();
+}
 
 /* USER CODE END 1 */

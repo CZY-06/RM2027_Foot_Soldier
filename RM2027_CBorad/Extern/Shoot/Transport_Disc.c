@@ -49,7 +49,7 @@
 #define DISC_SETTLE_HOLD_MS 60U  /*!< 位置和速度同时到位的最短持续时间，ms。 */
 #endif
 #ifndef DISC_SINGLE_TIMEOUT_MS
-#define DISC_SINGLE_TIMEOUT_MS 20000U  /* 输送管道单球约 39.5 转子圈，带载超时放宽至 20 s。 */
+#define DISC_SINGLE_TIMEOUT_MS 20000U  /*!< 每次 18 转子圈按 20 s 上限判断带载阻滞。 */
 #endif
 #ifndef DISC_FEEDBACK_MS
 #define DISC_FEEDBACK_MS 50U  /*!< 拨盘反馈有效期，ms。 */
@@ -76,6 +76,7 @@ static int16_t queuedCurrent;
 static uint8_t state;
 static uint8_t pendingBalls;
 static uint8_t fault;
+static Disc_EndReason endReason;
 static float targetCounts;
 static float filteredRpm;
 static float speedIntegral;
@@ -103,11 +104,12 @@ static bool Permission(void)
       control->FrictionRequested && control->FrictionReady;
 }
 
-static void ResetExecution(uint8_t faultCode)
+static void ResetExecution(uint8_t faultCode, Disc_EndReason reason)
 {
   state = 0U;
   pendingBalls = 0U;
   fault = faultCode;
+  endReason = reason;
   settleMs = 0U;
   filterValid = false;
   requestedCurrent = 0;
@@ -219,6 +221,7 @@ static void StartFeed(uint32_t now, int32_t position, int16_t rpm, uint8_t count
   state = 1U;
   pendingBalls = count;
   fault = 0U;
+  endReason = DISC_END_NONE;
   targetCounts = (float)position + SignedBallCounts();
   filteredRpm = (float)rpm;
   filterValid = true;
@@ -256,7 +259,7 @@ void Disc_TestPoll(void)
   {
     if (state != 0U || pendingBalls != 0U)
     {
-      ResetExecution(0U);
+      ResetExecution(0U, DISC_END_PERMISSION);
     }
     lastFeedSequence = control->FeedSequence;
     if (transmission.Pending && queuedCurrent != 0)
@@ -276,7 +279,8 @@ void Disc_TestPoll(void)
     {
       if (!fresh || error != 0U)
       {
-        fault = (!fresh ? 2U : 4U);
+        fault = !fresh ? 2U : 4U;
+        endReason = !fresh ? DISC_END_FEEDBACK : DISC_END_MOTOR;
       }
       else
       {
@@ -298,21 +302,21 @@ void Disc_TestPoll(void)
 
   if (!fresh)
   {
-    ResetExecution(2U);
+    ResetExecution(2U, DISC_END_FEEDBACK);
     if (transmission.Pending && queuedCurrent != 0) TestCAN_Abort(&transmission);
     SendCurrent(0, now);
     return;
   }
   if (error != 0U)
   {
-    ResetExecution(4U);
+    ResetExecution(4U, DISC_END_MOTOR);
     if (transmission.Pending && queuedCurrent != 0) TestCAN_Abort(&transmission);
     SendCurrent(0, now);
     return;
   }
   if ((uint32_t)(now - shotStart) >= DISC_SINGLE_TIMEOUT_MS)
   {
-    ResetExecution(1U);
+    ResetExecution(1U, DISC_END_TIMEOUT);
     if (transmission.Pending && queuedCurrent != 0) TestCAN_Abort(&transmission);
     SendCurrent(0, now);
     return;
@@ -385,6 +389,7 @@ void Disc_TestPoll(void)
       if (pendingBalls == 0U)
       {
         state = 0U;
+        endReason = DISC_END_SETTLED;
         requestedCurrent = 0;
         speedIntegral = 0.0f;
       }
@@ -404,6 +409,7 @@ void Disc_Stop(void)
   {
     return;
   }
+  if (state != 0U) endReason = DISC_END_STOP;
   state = 0U;
   pendingBalls = 0U;
   settleMs = 0U;
@@ -435,6 +441,8 @@ void Disc_GetStatus(Disc_StatusTypeDef *status)
   status->RotorRPM = rotorRPM;
   status->CurrentRaw = currentRaw;
   status->Command = queuedCurrent;
+  status->EndReason = endReason;
+  status->FeedbackFresh = received && HAL_GetTick() - feedbackTick <= DISC_FEEDBACK_MS;
   status->FeedSequence = lastFeedSequence;
   __set_PRIMASK(irq);
 }

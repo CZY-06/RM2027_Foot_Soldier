@@ -9,6 +9,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef enum
+{
+  DISC_END_NONE,       /*!< 本事件仍在执行，或尚无结束记录。 */
+  DISC_END_SETTLED,    /*!< 最后一次球的角度、速度与持续时间均到位。 */
+  DISC_END_PERMISSION, /*!< 执行中失去上板就绪、遥控许可或急停。 */
+  DISC_END_TIMEOUT,    /*!< 单次推进超过时间上限。 */
+  DISC_END_FEEDBACK,   /*!< 缺少新鲜位置反馈。 */
+  DISC_END_MOTOR,      /*!< 电调报告错误。 */
+  DISC_END_STOP        /*!< 应用主动调用 Disc_Stop()。 */
+} Disc_EndReason;
+
 typedef struct
 {
   uint8_t State;          /*!< 0 空闲，1 转动中。 */
@@ -19,6 +30,8 @@ typedef struct
   int16_t RotorRPM;       /*!< 转子反馈 rpm。 */
   int16_t CurrentRaw;     /*!< 反馈电流原始值。 */
   int16_t Command;        /*!< 最近下发的 C610 电流给定。 */
+  Disc_EndReason EndReason; /*!< 最近一次事件的结束原因，下一次启动时清零。 */
+  bool FeedbackFresh;      /*!< 当前编码器反馈仍处于有效时间窗。 */
   uint32_t FeedSequence;  /*!< 已消费的最新吐球事件序号。 */
 } Disc_StatusTypeDef;
 

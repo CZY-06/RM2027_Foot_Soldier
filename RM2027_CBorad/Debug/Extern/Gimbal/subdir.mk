@@ -5,12 +5,21 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
+../Extern/Gimbal/Fold_Sequence.c \
+../Extern/Gimbal/Gimbal_Attitude.c \
+../Extern/Gimbal/Neck_Pitch_Control.c \
 ../Extern/Gimbal/Yaw_Axis.c 
 
 OBJS += \
+./Extern/Gimbal/Fold_Sequence.o \
+./Extern/Gimbal/Gimbal_Attitude.o \
+./Extern/Gimbal/Neck_Pitch_Control.o \
 ./Extern/Gimbal/Yaw_Axis.o 
 
 C_DEPS += \
+./Extern/Gimbal/Fold_Sequence.d \
+./Extern/Gimbal/Gimbal_Attitude.d \
+./Extern/Gimbal/Neck_Pitch_Control.d \
 ./Extern/Gimbal/Yaw_Axis.d 
 
 
@@ -21,7 +30,7 @@ Extern/Gimbal/%.o Extern/Gimbal/%.su Extern/Gimbal/%.cyclo: ../Extern/Gimbal/%.c
 clean: clean-Extern-2f-Gimbal
 
 clean-Extern-2f-Gimbal:
-	-$(RM) ./Extern/Gimbal/Yaw_Axis.cyclo ./Extern/Gimbal/Yaw_Axis.d ./Extern/Gimbal/Yaw_Axis.o ./Extern/Gimbal/Yaw_Axis.su
+	-$(RM) ./Extern/Gimbal/Fold_Sequence.cyclo ./Extern/Gimbal/Fold_Sequence.d ./Extern/Gimbal/Fold_Sequence.o ./Extern/Gimbal/Fold_Sequence.su ./Extern/Gimbal/Gimbal_Attitude.cyclo ./Extern/Gimbal/Gimbal_Attitude.d ./Extern/Gimbal/Gimbal_Attitude.o ./Extern/Gimbal/Gimbal_Attitude.su ./Extern/Gimbal/Neck_Pitch_Control.cyclo ./Extern/Gimbal/Neck_Pitch_Control.d ./Extern/Gimbal/Neck_Pitch_Control.o ./Extern/Gimbal/Neck_Pitch_Control.su ./Extern/Gimbal/Yaw_Axis.cyclo ./Extern/Gimbal/Yaw_Axis.d ./Extern/Gimbal/Yaw_Axis.o ./Extern/Gimbal/Yaw_Axis.su
 
 .PHONY: clean-Extern-2f-Gimbal
 

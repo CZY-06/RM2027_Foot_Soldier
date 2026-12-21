@@ -28,7 +28,7 @@
 ## 修改时从哪里入手
 
 1. **改硬件或 RTOS 配置。** 在 `.ioc` 修改引脚、时钟、CAN、UART、DMA、中断优先级或任务参数，然后点击 **Generate Code**。
-2. **加业务逻辑。** `Applacation/` 组织应用调用，`Extern/` 封装业务实现。需要从生成代码接入时，检查 **Keep User Code when re-generating** 已勾选，并把头文件和调用写进各自对应的 `USER CODE BEGIN` 与 `USER CODE END` 区。已有例子是 `Core/Src/freertos.c` 中的 `StartDefaultTask()`，它调用 `Extern/FreeRTOS_Task_Manager/` 提供的 `Process_Manager_DefaultTask()`。
+2. **加业务逻辑。** `Applacation/` 组织应用调用，`Extern/` 封装业务实现。需要从生成代码接入时，检查 **Keep User Code when re-generating** 已勾选，并把头文件和调用写进各自对应的 `USER CODE BEGIN` 与 `USER CODE END` 区。已有例子是 `Core/Src/freertos.c` 中三个任务各自在 USER CODE 内调用 `Process_Manager_DefaultTask()`、`Process_Manager_ControlTask()` 和 `Process_Manager_DiagnosticsTask()`。USART1 IRQ 入口保存在 `stm32f4xx_it.c` 末尾 USER CODE 中，CubeIDE 的 USART1 Generate IRQ handler 当前关闭，NVIC 初始化继续生成。
 3. **生成后核对并构建。** 看一次 Git diff，确认业务入口还在、库的包含路径指向实际目录，再构建。如果提示找不到 `Middlewares/...` 下的头文件，从目录是否存在和构建配置中的包含路径查起。
 
 ## 为什么写这份文档

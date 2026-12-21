@@ -11,6 +11,8 @@
 
 HAL_StatusTypeDef UpperTransport_Init(CAN_HandleTypeDef *link, CAN_HandleTypeDef *motorBus);
 bool UpperTransport_Receive(const CAN_RxHeaderTypeDef *header, const uint8_t data[8]);
+void UpperTransport_PreparePitch(void);
+bool UpperTransport_ReserveFrictionSlot(uint32_t now);
 void UpperTransport_Poll(void);
 
 #endif /* UPPER_TRANSPORT_H */

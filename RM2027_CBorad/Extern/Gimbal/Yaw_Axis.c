@@ -1,6 +1,6 @@
 /**
   * @file    Yaw_Axis.c
-  * @brief   底盘板 Yaw MIT 模式测试，右杆按给定角速度改变目标位置。
+  * @brief   Yaw 软件相对角外环与 MIT 速度控制，管理回中接管和反馈失效。
   */
 #include "Gimbal/Yaw_Axis.h"
 #include "DM_J4310_2EC_Driver.h"
@@ -11,16 +11,26 @@
 #include <math.h>
 #include <string.h>
 
-#define YAW_MOTOR_ID          6U          /*!< 下板 CAN2 上 Yaw 电机的设备 ID。 */
-#define YAW_MASTER_ID         6U          /*!< Yaw 电机反馈帧的 CAN 标准 ID，用于接收过滤。 */
-#define YAW_MAX_RADPS         0.30f  /* 输出轴满杆速度，rad/s，同步带传动比 1:1。 */
-#define YAW_DIRECTION        1.0f   /* 实车确认方向，反向时改为 -1.0f。 */
+#define YAW_MAX_RADPS         4.80f       /*!< 同事整车版的输出轴相对角速度上限，rad/s。 */
+#define YAW_REL_POSITION_KP  10.0f        /*!< 相对位置误差 rad 到修正角速度 rad/s 的比例增益。 */
+#define YAW_JOINT_FORWARD_RAD 8.413252f   /*!< 同事机械正前方编码标定，raw=54822、PMAX=12.5，rad。 */
+#define YAW_FORWARD_TOLERANCE_RAD 0.0025f /*!< 机械回正到位容差，rad。 */
+#define YAW_FORWARD_KI 20.0f             /*!< 机械回正积分增益，将 rad·s 积分转换为 rad/s。 */
+#define YAW_FORWARD_INTEGRAL_LIMIT 0.25f /*!< 回正积分速度贡献绝对值上限，rad/s。 */
+#define YAW_SPIN_HEADING_KP 8.0f         /*!< 世界航向误差到修正角速度的比例，1/s。 */
+#define YAW_SPIN_HEADING_KD 0.5f         /*!< 上板实测世界角速度的阻尼系数。 */
+#define YAW_SPIN_MAX_WORLD_RATE 3.0f     /*!< 世界航向修正速度绝对值上限，rad/s。 */
+#define YAW_SPIN_TAIL_MS 1500U          /*!< 退出小陀螺后保持世界航向的最长延续时间，ms。 */
+#define YAW_SPIN_TAIL_RATE 0.12f        /*!< 退出后实测底盘角速度低于此值时结束延续，rad/s。 */
+#define YAW_HEADING_FRESH_MS 200U        /*!< 外部姿态快照的本地有效期，ms。 */
+#define YAW_VELOCITY_TORQUE_FF 0.25f      /*!< 目标速度到前馈转矩的比例，N·m/(rad/s)。 */
+#define YAW_VELOCITY_TORQUE_MAX 3.0f      /*!< 速度前馈转矩绝对值上限，N·m，同时受 TMAX 限制。 */
+#define YAW_DIRECTION        1.0f        /*!< 右杆输入到电机相对角正方向，反向时取 -1。 */
 #define YAW_SEND_MS           10U         /*!< Yaw 控制帧的最短发送间隔（ms）。 */
 #define YAW_FEEDBACK_MS      100U         /*!< Yaw 反馈和控制更新的有效时限（ms）。 */
 #define YAW_ENABLE_MS        200U         /*!< 发出使能命令后等待 Yaw 电机确认的时限（ms）。 */
 #define YAW_PARAMETER_MS     100U         /*!< 读取 Yaw 电机参数的最短请求间隔（ms）。 */
-#define YAW_MIT_KP           1.0f   /* 首轮空载位置增益，随机构负载标定。 */
-#define YAW_MIT_KD           0.1f   /* 首轮空载速度阻尼。 */
+#define YAW_MIT_KD           5.0f        /*!< MIT 速度反馈增益，位置项 Kp 固定为零。 */
 #define YAW_MODE_REGISTER   0x0AU         /*!< 达妙电机控制模式寄存器地址。 */
 #define YAW_PMAX_REGISTER   0x15U         /*!< MIT 位置映射量程 PMAX 的寄存器地址。 */
 #define YAW_VMAX_REGISTER   0x16U         /*!< MIT 速度映射量程 VMAX 的寄存器地址。 */
@@ -38,10 +48,65 @@ static uint8_t lastSpecial;
 static Gimbal_YawPhase sentPhase;
 static uint32_t lastParameterTick;
 static uint32_t lastSetpointTick;
+static float relativePositionRad, relativeTargetRad, lastRawAngleRad;
+static float relativePositionMax;
+static float absolutePositionRad;
+static bool relativeValid;
+static bool forwardRequest;
+static float forwardIntegralRadps;
+static bool externalHeadingValid, spinHoldActive, spinTailActive;
+static uint32_t externalHeadingTick, spinTailTick;
+static float externalHeadingRad, externalYawRateRadps, externalBodyRateRadps;
+static float spinTargetHeadingRad;
 static const uint8_t parameterRegisters[] = {
   YAW_MODE_REGISTER, YAW_PMAX_REGISTER, YAW_VMAX_REGISTER, YAW_TMAX_REGISTER
 };
 static uint8_t nextParameter;
+
+/** @brief 由下板控制入口提交同周期上板姿态和下板实测角速度。 */
+void Gimbal_YawSetExternalHeading(bool valid, float headingRad, float yawRateRadps,
+                                 float bodyYawRateRadps)
+{
+  externalHeadingValid = valid && isfinite(headingRad) && isfinite(yawRateRadps) &&
+      isfinite(bodyYawRateRadps);
+  externalHeadingRad = externalHeadingValid ? remainderf(headingRad, 6.28318530718f) : 0.0f;
+  externalYawRateRadps = externalHeadingValid ? yawRateRadps : 0.0f;
+  externalBodyRateRadps = externalHeadingValid ? bodyYawRateRadps : 0.0f;
+  externalHeadingTick = HAL_GetTick();
+}
+
+/** @brief 由协调模块请求机械回正，撤销时重新捕获当前相对角。 */
+void Gimbal_YawSetForwardRequest(bool enabled)
+{
+  if (forwardRequest != enabled)
+  {
+    forwardIntegralRadps = 0.0f;
+    if (!enabled) relativeTargetRad = relativePositionRad;
+  }
+  forwardRequest = enabled;
+}
+
+/** @brief 采用新鲜编码器反馈确认机械回正，失能或反馈失效时撤销到位。 */
+bool Gimbal_YawForwardReached(void)
+{
+  return forwardRequest && relativeValid && gimbal_yaw_status.Online &&
+      HAL_GetTick() - gimbal_yaw_status.LastTick <= YAW_FEEDBACK_MS &&
+      gimbal_yaw_status.Phase == YAW_TEST_RUNNING && gimbal_yaw_status.State == 1U &&
+      fabsf(remainderf(YAW_JOINT_FORWARD_RAD - lastRawAngleRad, 6.28318530718f)) <=
+          YAW_FORWARD_TOLERANCE_RAD;
+}
+
+/** @brief 返回连续编码器位置相对机械正前方的等效夹角，rad，逆时针为正。 */
+bool Gimbal_YawRelativeForwardAngle(float *angleRad)
+{
+  if (angleRad == NULL || !relativeValid || !gimbal_yaw_status.Online ||
+      HAL_GetTick() - gimbal_yaw_status.LastTick > YAW_FEEDBACK_MS ||
+      !gimbal_yaw_status.ParametersReady || gimbal_yaw_status.State > 1U ||
+      relativePositionMax != gimbal_yaw_status.PositionMax || !isfinite(absolutePositionRad))
+    return false;
+  *angleRad = remainderf(absolutePositionRad - YAW_JOINT_FORWARD_RAD, 6.28318530718f);
+  return true;
+}
 
 
 /** @brief 达妙浮点参数应答使用小端 32 位编码。 */
@@ -65,8 +130,8 @@ HAL_StatusTypeDef Gimbal_YawTestInit(CAN_HandleTypeDef *can)
   DMJ4310_InitTypeDef DMJ4310_InitStructure;
   DMJ4310_StructInit(&DMJ4310_InitStructure);
   DMJ4310_InitStructure.CAN = can;
-  DMJ4310_InitStructure.MotorID = YAW_MOTOR_ID;
-  DMJ4310_InitStructure.MasterID = YAW_MASTER_ID;
+  DMJ4310_InitStructure.MotorID = GIMBAL_YAW_MOTOR_ID;
+  DMJ4310_InitStructure.MasterID = GIMBAL_YAW_MASTER_ID;
 
   CAN_FilterTypeDef filter = {0};
   filter.FilterBank = 16U;
@@ -75,10 +140,10 @@ HAL_StatusTypeDef Gimbal_YawTestInit(CAN_HandleTypeDef *can)
   filter.FilterMode = CAN_FILTERMODE_IDLIST;
   filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
   filter.FilterActivation = ENABLE;
-  filter.FilterIdHigh = YAW_MASTER_ID << 5;
-  filter.FilterIdLow = YAW_MASTER_ID << 5;
-  filter.FilterMaskIdHigh = YAW_MASTER_ID << 5;
-  filter.FilterMaskIdLow = YAW_MASTER_ID << 5;
+  filter.FilterIdHigh = GIMBAL_YAW_MASTER_ID << 5;
+  filter.FilterIdLow = GIMBAL_YAW_MASTER_ID << 5;
+  filter.FilterMaskIdHigh = GIMBAL_YAW_MASTER_ID << 5;
+  filter.FilterMaskIdLow = GIMBAL_YAW_MASTER_ID << 5;
   if (HAL_CAN_ConfigFilter(can, &filter) != HAL_OK ||
       DMJ4310_Init(&yawMotor, &DMJ4310_InitStructure) != HAL_OK)
   {
@@ -93,14 +158,14 @@ HAL_StatusTypeDef Gimbal_YawTestInit(CAN_HandleTypeDef *can)
 void Gimbal_YawParseFeedback(CAN_HandleTypeDef *can, const CAN_RxHeaderTypeDef *header,
                              const uint8_t data[8])
 {
-  if (can != yawMotor.CAN || header->IDE != CAN_ID_STD ||
+  if (can == NULL || header == NULL || data == NULL || can != yawMotor.CAN || header->IDE != CAN_ID_STD ||
       header->RTR != CAN_RTR_DATA || header->DLC != 8U ||
       header->StdId != yawMotor.FeedbackID)
   {
     return;
   }
   /* 参数应答与运动反馈共用 Master ID，先按参数帧格式分发。 */
-  if (data[0] == YAW_MOTOR_ID && data[1] == 0U && data[2] == 0x33U)
+  if (data[0] == GIMBAL_YAW_MOTOR_ID && data[1] == 0U && data[2] == 0x33U)
   {
     if (data[3] == YAW_MODE_REGISTER)
     {
@@ -132,7 +197,7 @@ void Gimbal_YawParseFeedback(CAN_HandleTypeDef *can, const CAN_RxHeaderTypeDef *
     }
     return;
   }
-  if ((data[0] & 0x0FU) != YAW_MOTOR_ID)
+  if ((data[0] & 0x0FU) != GIMBAL_YAW_MOTOR_ID)
   {
     return;
   }
@@ -148,6 +213,11 @@ static void Disarm(void)
   gimbal_yaw_status.Armed = 0U;
   gimbal_yaw_status.Phase = YAW_TEST_DISABLED;
   gimbal_yaw_status.TargetRadps = 0.0f;
+  relativeTargetRad = relativePositionRad;
+  forwardRequest = false;
+  forwardIntegralRadps = 0.0f;
+  spinHoldActive = spinTailActive = false;
+  gimbal_yaw_status.WorldHold = 0U;
   if (lastSpecial == 0U || lastSpecial == 0xFCU)
   {
     TestCAN_Abort(&yawTx);
@@ -171,9 +241,12 @@ static HAL_StatusTypeDef SendCommand(uint8_t special, float position, float rate
   }
   else
   {
+    float torqueLimit = fminf(YAW_VELOCITY_TORQUE_MAX, range->TorqueMaxNm);
+    float torque = rate * YAW_VELOCITY_TORQUE_FF;
     DM_MITCommandTypeDef command = {
-      .PositionRad = position, .VelocityRadps = rate,
-      .Kp = YAW_MIT_KP, .Kd = YAW_MIT_KD, .TorqueNm = 0.0f
+      .PositionRad = 0.0f, .VelocityRadps = rate,
+      .Kp = 0.0f, .Kd = YAW_MIT_KD,
+      .TorqueNm = fminf(torqueLimit, fmaxf(-torqueLimit, torque))
     };
     if (!DM_EncodeMIT(range, &command, data))
     {
@@ -195,6 +268,7 @@ static HAL_StatusTypeDef SendCommand(uint8_t special, float position, float rate
     gimbal_yaw_status.TargetRadps = rate;
     if (special == 0U)
     {
+      relativeTargetRad = position;
       gimbal_yaw_status.TargetRad = position;
       lastSetpointTick = lastSendTick;
     }
@@ -207,7 +281,7 @@ static HAL_StatusTypeDef ReadParameter(void)
 {
   CAN_TxHeaderTypeDef header = {.StdId = 0x7FFU, .IDE = CAN_ID_STD,
       .RTR = CAN_RTR_DATA, .DLC = 4U};
-  uint8_t data[8] = {YAW_MOTOR_ID, 0U, 0x33U, parameterRegisters[nextParameter], 0U, 0U, 0U, 0U};
+  uint8_t data[8] = {GIMBAL_YAW_MOTOR_ID, 0U, 0x33U, parameterRegisters[nextParameter], 0U, 0U, 0U, 0U};
   HAL_StatusTypeDef result = TestCAN_Send(yawMotor.CAN, &header, data, &yawTx);
   if (result == HAL_OK)
   {
@@ -244,7 +318,7 @@ static void ObserveTx(void)
   }
 }
 
-/** @brief 右杆形成目标角度变化率，回中保持角度，超时或急停时失能。 */
+/** @brief 右杆积分形成相对目标，外环将角度误差换为速度，超时或急停时失能。 */
 void Gimbal_YawTestPoll(bool keyboardOverride)
 {
   if (yawMotor.CAN == NULL)
@@ -288,10 +362,48 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
   uint8_t combined = input.Receiver.Input.ET08.SaSb;
   const Lower_ControlTypeDef *control = LowerControl_Read();
   bool selected = LowerMode_Allows(LOWER_YAW);
+#if defined(RM2027_YAW_AXIS_TEST)
+  selected = selected && control->Source == CONTROL_RADIO && input.SB == 1U;
+#endif
   int raw = input.Receiver.Input.ET08.RightX;
   bool centred = control->Yaw == 0.0f;
+  bool headingValid = externalHeadingValid && now - externalHeadingTick < YAW_HEADING_FRESH_MS;
+  gimbal_yaw_status.HeadingValid = headingValid;
+  gimbal_yaw_status.WorldHeadingRad = externalHeadingRad;
+  gimbal_yaw_status.BodyRateRadps = externalBodyRateRadps;
   float measuredPosition = ((float)positionRaw / 65535.0f * 2.0f - 1.0f) * range.PositionMaxRad;
-  gimbal_yaw_status.PositionRad = measuredPosition;
+  if (online && range.PositionMaxRad > 0.0f)
+  {
+    if (!relativeValid || relativePositionMax != range.PositionMaxRad)
+    {
+      relativePositionRad = relativeTargetRad = 0.0f;
+      lastRawAngleRad = measuredPosition;
+      absolutePositionRad = measuredPosition;
+      relativePositionMax = range.PositionMaxRad;
+      relativeValid = true;
+    }
+    else
+    {
+      float delta = measuredPosition - lastRawAngleRad;
+      float span = 2.0f * range.PositionMaxRad;
+      if (delta > range.PositionMaxRad) delta -= span;
+      else if (delta < -range.PositionMaxRad) delta += span;
+      relativePositionRad += delta;
+      absolutePositionRad += delta;
+      lastRawAngleRad = measuredPosition;
+    }
+  }
+  else
+  {
+    relativeValid = false;
+  }
+  gimbal_yaw_status.PositionRad = relativeValid ? relativePositionRad : 0.0f;
+  if ((!headingValid || forwardRequest) && spinHoldActive)
+  {
+    spinHoldActive = spinTailActive = false;
+    relativeTargetRad = relativePositionRad;
+    gimbal_yaw_status.WorldHold = 0U;
+  }
   gimbal_yaw_status.ParametersReady = parametersReady;
   gimbal_yaw_status.Selected = selected;
   gimbal_yaw_status.Online = online;
@@ -314,6 +426,8 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
   if (state > 1U) blocked |= 0x040U;
   if (keyboardOverride) blocked |= 0x080U;
   if (elapsed > YAW_FEEDBACK_MS) blocked |= 0x100U;
+  if (!isfinite(control->Yaw) || !isfinite(relativePositionRad) ||
+      !isfinite(relativeTargetRad)) blocked |= 0x1000U;
   gimbal_yaw_status.BlockMask = blocked;
 
   if (blocked != 0U)
@@ -326,9 +440,15 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
     {
       gimbal_yaw_status.Armed = 1U;
     }
-    if (gimbal_yaw_status.Armed && !centred && state == 0U)
+    bool autoHold = false;
+#if defined(RM2027_GIMBAL_WORLD) && !defined(RM2027_YAW_AXIS_TEST)
+    autoHold = true;
+#endif
+    if (gimbal_yaw_status.Armed && (autoHold || !centred || forwardRequest ||
+        (control->Spin && headingValid)) && state == 0U)
     {
-      gimbal_yaw_status.TargetRad = measuredPosition;
+      relativeTargetRad = relativePositionRad;
+      gimbal_yaw_status.TargetRad = relativeTargetRad;
       gimbal_yaw_status.Phase = YAW_TEST_ALIGN_POSITION;
     }
   }
@@ -337,7 +457,8 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
     if (state == 1U)
     {
       gimbal_yaw_status.Phase = YAW_TEST_RUNNING;
-      gimbal_yaw_status.TargetRad = measuredPosition;
+      relativeTargetRad = relativePositionRad;
+      gimbal_yaw_status.TargetRad = relativeTargetRad;
       lastSetpointTick = now;
     }
     else if (now - enableTick >= YAW_ENABLE_MS)
@@ -371,8 +492,10 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
     return;
   }
 
-  float position = gimbal_yaw_status.TargetRad;
+  float position = relativeTargetRad;
   float rate = 0.0f;
+  float nextForwardIntegral = forwardIntegralRadps;
+  float nextWorldTarget = spinTargetHeadingRad;
   uint8_t command = 0U;
   if (gimbal_yaw_status.Phase == YAW_TEST_DISABLED)
   {
@@ -382,22 +505,75 @@ void Gimbal_YawTestPoll(bool keyboardOverride)
   {
     command = 0xFCU;
   }
-  else if (gimbal_yaw_status.Phase == YAW_TEST_RUNNING && !centred)
+  else if (gimbal_yaw_status.Phase == YAW_TEST_RUNNING)
   {
-    rate = control->Yaw * fminf(YAW_MAX_RADPS, range.VelocityMaxRadps) * YAW_DIRECTION;
+    float rateLimit = fminf(YAW_MAX_RADPS, range.VelocityMaxRadps);
+    float stick = fminf(1.0f, fmaxf(-1.0f, control->Yaw));
+    float stickRate = stick * rateLimit * YAW_DIRECTION;
     uint32_t stepMs = now - lastSetpointTick;
     if (stepMs > YAW_SEND_MS)
     {
       stepMs = YAW_SEND_MS;
     }
-    position += rate * (float)stepMs * 0.001f;
-    if (position >= range.PositionMaxRad || position <= -range.PositionMaxRad)
+    bool worldHold = !forwardRequest && control->Spin && headingValid;
+    if (worldHold) spinTailActive = false;
+    if (worldHold && !spinHoldActive)
     {
-      position = fminf(range.PositionMaxRad, fmaxf(-range.PositionMaxRad, position));
-      rate = 0.0f;
+      spinTargetHeadingRad = externalHeadingRad;
+      spinHoldActive = true;
+      spinTailActive = false;
     }
+    else if (!forwardRequest && spinHoldActive && !control->Spin && headingValid)
+    {
+      if (!spinTailActive)
+      {
+        spinTailActive = true;
+        spinTailTick = now;
+      }
+      uint32_t tailMs = now - spinTailTick;
+      worldHold = tailMs < YAW_SPIN_TAIL_MS &&
+          (tailMs < 100U || fabsf(externalBodyRateRadps) > YAW_SPIN_TAIL_RATE);
+    }
+    if (!worldHold && spinHoldActive)
+    {
+      spinHoldActive = spinTailActive = false;
+      relativeTargetRad = relativePositionRad;
+      position = relativeTargetRad;
+    }
+    if (forwardRequest)
+    {
+      float error = remainderf(YAW_JOINT_FORWARD_RAD - lastRawAngleRad, 6.28318530718f);
+      nextForwardIntegral += error * YAW_FORWARD_KI * (float)stepMs * 0.001f;
+      nextForwardIntegral = fminf(YAW_FORWARD_INTEGRAL_LIMIT,
+          fmaxf(-YAW_FORWARD_INTEGRAL_LIMIT, nextForwardIntegral));
+      position = relativePositionRad + error;
+      rate = YAW_REL_POSITION_KP * error + nextForwardIntegral;
+    }
+    else if (worldHold)
+    {
+      nextWorldTarget = remainderf(spinTargetHeadingRad + stickRate * (float)stepMs * 0.001f,
+                                       6.28318530718f);
+      float error = remainderf(nextWorldTarget - externalHeadingRad, 6.28318530718f);
+      float worldRate = YAW_SPIN_HEADING_KP * error - YAW_SPIN_HEADING_KD * externalYawRateRadps;
+      worldRate = fminf(YAW_SPIN_MAX_WORLD_RATE, fmaxf(-YAW_SPIN_MAX_WORLD_RATE, worldRate));
+      rate = worldRate - externalBodyRateRadps;
+      position = relativePositionRad;
+    }
+    else
+    {
+      position += stickRate * (float)stepMs * 0.001f;
+      rate = stickRate + YAW_REL_POSITION_KP * (position - relativePositionRad);
+    }
+    rate = fminf(rateLimit, fmaxf(-rateLimit, rate));
   }
   HAL_StatusTypeDef result = SendCommand(command, position, rate, &range);
+  if (result == HAL_OK && command == 0U)
+  {
+    if (spinHoldActive) spinTargetHeadingRad = nextWorldTarget;
+    gimbal_yaw_status.WorldHold = spinHoldActive ? (spinTailActive ? 2U : 1U) : 0U;
+    gimbal_yaw_status.WorldTargetRad = spinTargetHeadingRad;
+  }
+  if (result == HAL_OK && command == 0U) forwardIntegralRadps = nextForwardIntegral;
   if (result == HAL_OK && command == 0xFCU)
   {
     gimbal_yaw_status.Phase = YAW_TEST_WAIT_ENABLE;

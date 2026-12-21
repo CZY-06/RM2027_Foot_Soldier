@@ -33,9 +33,10 @@ Applacation/Board/LowerBoard.o: ../Applacation/Board/LowerBoard.c \
  ../TWO_Borad_Connect/Two_Board.h ../Core/Inc/Board_Config.h \
  ../Applacation/Classic/Classic_App.h ../Applacation/Gimbal/Gimbal_App.h \
  ../Applacation/Shoot/Shoot_App.h ../Extern/Classic/Chassis_Wheels.h \
- ../Extern/Gimbal/Yaw_Axis.h ../RC_Control_Computation/RC_Control.h \
- ../RC_Control_Computation/DT7.h ../RC_Control_Computation/ET08.h \
- ../Extern/Shoot/Transport_Disc.h \
+ ../Extern/Classic/Chassis_Math.h ../Wheel_kinematics/OmniWheel.h \
+ ../Wheel_kinematics/WheelKinematics.h ../Extern/Gimbal/Yaw_Axis.h \
+ ../RC_Control_Computation/RC_Control.h ../RC_Control_Computation/DT7.h \
+ ../RC_Control_Computation/ET08.h ../Extern/Shoot/Transport_Disc.h \
  ../Applacation/Remote_Control/OperatingMode.h \
  ../RC_Control_Computation/Remote_Control_test.h \
  ../RC_Control_Computation/RC_Control.h ../Core/Inc/usart.h \
@@ -77,6 +78,9 @@ Applacation/Board/LowerBoard.o: ../Applacation/Board/LowerBoard.c \
 ../Applacation/Gimbal/Gimbal_App.h:
 ../Applacation/Shoot/Shoot_App.h:
 ../Extern/Classic/Chassis_Wheels.h:
+../Extern/Classic/Chassis_Math.h:
+../Wheel_kinematics/OmniWheel.h:
+../Wheel_kinematics/WheelKinematics.h:
 ../Extern/Gimbal/Yaw_Axis.h:
 ../RC_Control_Computation/RC_Control.h:
 ../RC_Control_Computation/DT7.h:

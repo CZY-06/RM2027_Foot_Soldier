@@ -2,6 +2,7 @@
   * @file    Gimbal_Relay.c
   * @brief   仅用于位置观察的 CAN1 分包与下板串口输出。
   */
+#include "Common/Uart1_Buffer.h"
 #include "Gimbal_Relay.h"
 #include "Board_Config.h"
 #include <stdbool.h>
@@ -189,26 +190,29 @@ static float ReadFloat(const uint8_t *data)
 /** @brief 仅下板 UART1 输出完整快照，链路过期时标记 link=0。 */
 void GimbalRelay_Poll(void)
 {
+  if (relayCAN != NULL) Receive();
+}
+
+/** @brief 诊断任务输出完整 CAN1 组包快照。 */
+void GimbalRelay_Report(void)
+{
   static char line[320];
-  static unsigned length, position;
   static uint32_t lastReport;
   if (relayCAN == NULL || relayUART == NULL) return;
-  Receive();
-  if (position < length)
-  {
-    if ((relayUART->Instance->SR & USART_SR_TXE) != 0U)
-    {
-      relayUART->Instance->DR = (uint8_t)line[position++];
-    }
-    return;
-  }
+
   uint32_t now = HAL_GetTick();
   if (now - lastReport < 200U) return;
   lastReport = now;
   unsigned axis = nextAxis;
   nextAxis ^= 1U;
-  const uint8_t *p = payload[axis];
+  uint8_t snapshot[RELAY_LENGTH];
+  uint32_t irq = __get_PRIMASK();
+  __disable_irq();
+  memcpy(snapshot, payload[axis], sizeof(snapshot));
   bool link = haveState[axis] && now - updateTick[axis] < RELAY_TIMEOUT_MS;
+  uint32_t received = receivedParts[axis], rejected = rejectedParts[axis];
+  __set_PRIMASK(irq);
+  const uint8_t *p = snapshot;
   uint32_t segment, frames;
   memcpy(&segment, p + 32, 4U);
   memcpy(&frames, p + 36, 4U);
@@ -221,9 +225,13 @@ void GimbalRelay_Poll(void)
       (double)ReadFloat(p + 12), (double)ReadFloat(p + 16), (double)ReadFloat(p + 20),
       (double)ReadFloat(p + 24), (double)ReadFloat(p + 28),
       (unsigned long)segment, (unsigned long)frames,
-      (unsigned long)receivedParts[axis], (unsigned long)rejectedParts[axis],
+      (unsigned long)received, (unsigned long)rejected,
       (unsigned long)relayCAN->Instance->ESR);
-  position = 0U;
-  length = count > 0 && (unsigned)count < sizeof(line) ? (unsigned)count : 0U;
+  if (count > 0 && (unsigned)count < sizeof(line))
+    (void)Uart1_Buffer_Write((const uint8_t *)line, (uint16_t)count);
 }
+#endif
+
+#if RM2027_BOARD_ROLE == RM2027_ROLE_UPPER
+void GimbalRelay_Report(void) {}
 #endif

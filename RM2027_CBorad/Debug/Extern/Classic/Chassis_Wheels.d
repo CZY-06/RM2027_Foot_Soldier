@@ -1,5 +1,5 @@
 Extern/Classic/Chassis_Wheels.o: ../Extern/Classic/Chassis_Wheels.c \
- ../Extern/Classic/Chassis_Wheels.h \
+ ../Extern/Common/Uart1_Buffer.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h \
  ../Core/Inc/stm32f4xx_hal_conf.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h \
@@ -30,14 +30,15 @@ Extern/Classic/Chassis_Wheels.o: ../Extern/Classic/Chassis_Wheels.c \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
+ ../Extern/Classic/Chassis_Wheels.h ../Extern/Classic/Chassis_Math.h \
+ ../Wheel_kinematics/OmniWheel.h ../Wheel_kinematics/WheelKinematics.h \
  ../Core/Inc/Board_Config.h ../Applacation/Remote_Control/OperatingMode.h \
  ../RC_Control_Computation/Remote_Control_test.h \
  ../RC_Control_Computation/RC_Control.h ../RC_Control_Computation/DT7.h \
  ../RC_Control_Computation/ET08.h ../Motor_Drivers/3508_Driver.h \
- ../Wheel_kinematics/OmniWheel.h ../Wheel_kinematics/WheelKinematics.h \
  ../Extern/Classic/Chassis_SpeedControl.h ../PID/PID.h \
  ../Extern/Classic/Chassis_Brake.h ../Extern/Common/CAN_Tx.h
-../Extern/Classic/Chassis_Wheels.h:
+../Extern/Common/Uart1_Buffer.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h:
@@ -68,6 +69,10 @@ Extern/Classic/Chassis_Wheels.o: ../Extern/Classic/Chassis_Wheels.c \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
+../Extern/Classic/Chassis_Wheels.h:
+../Extern/Classic/Chassis_Math.h:
+../Wheel_kinematics/OmniWheel.h:
+../Wheel_kinematics/WheelKinematics.h:
 ../Core/Inc/Board_Config.h:
 ../Applacation/Remote_Control/OperatingMode.h:
 ../RC_Control_Computation/Remote_Control_test.h:
@@ -75,8 +80,6 @@ Extern/Classic/Chassis_Wheels.o: ../Extern/Classic/Chassis_Wheels.c \
 ../RC_Control_Computation/DT7.h:
 ../RC_Control_Computation/ET08.h:
 ../Motor_Drivers/3508_Driver.h:
-../Wheel_kinematics/OmniWheel.h:
-../Wheel_kinematics/WheelKinematics.h:
 ../Extern/Classic/Chassis_SpeedControl.h:
 ../PID/PID.h:
 ../Extern/Classic/Chassis_Brake.h:

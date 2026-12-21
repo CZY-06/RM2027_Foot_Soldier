@@ -212,6 +212,38 @@ static void TestImu(void)
 }
 
 /* 同一输入流供两个模块使用，轴向、零偏、积分与复位互不串扰。 */
+static void TestPeriodicImu(void)
+{
+    Imu_Heading_Handle imu;
+    gyroChipId = BMI088_GYRO_CHIP_ID_VALUE;
+    gyroRaw[0] = gyroRaw[1] = gyroRaw[2] = 0;
+    assert(Imu_Heading_Init(&imu, &test_spi));
+    for (unsigned i = 0U; i < 1000U; ++i)
+    {
+        /* RTOS 唤醒的微小抖动不会因再次检查 1000 us 而变成半频。 */
+        hostUs += (i & 1U) ? 1001U : 999U;
+        Imu_Heading_PollPeriodic(&imu);
+    }
+    assert(imu.Status.Samples == 1000U && imu.Status.Calibrated);
+    gyroChipId = 0U;
+    hostUs += 1000U;
+    Imu_Heading_PollPeriodic(&imu);
+    uint32_t errors = imu.Status.SampleErrors;
+    unsigned writes = csWrites;
+    gyroChipId = BMI088_GYRO_CHIP_ID_VALUE;
+    for (unsigned i = 0U; i < 9U; ++i)
+    {
+        hostUs += 1000U;
+        Imu_Heading_PollPeriodic(&imu);
+    }
+    assert(csWrites == writes && imu.Status.SampleErrors == errors);
+    assert(!imu.Status.Healthy);
+    hostUs += 1000U;
+    Imu_Heading_PollPeriodic(&imu);
+    assert(imu.Status.SampleValid && imu.Status.Samples == 1001U);
+    puts("Periodic IMU: 999/1001 us scheduler jitter, no half-rate and 10 ms failure backoff PASS");
+}
+
 static void TestIndependentIMU(void)
 {
     IMU_InitTypeDef config;
@@ -422,6 +454,7 @@ int main(void)
 {
     TestDriver();
     TestImu();
+    TestPeriodicImu();
     TestIndependentIMU();
     TestIndependentPoll();
     TestHeadingController();

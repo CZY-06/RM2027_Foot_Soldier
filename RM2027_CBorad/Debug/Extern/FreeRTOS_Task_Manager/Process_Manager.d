@@ -10,7 +10,7 @@ Extern/FreeRTOS_Task_Manager/Process_Manager.o: \
  ../Middlewares/Third_Party/FreeRTOS/Source/include/mpu_wrappers.h \
  ../Middlewares/Third_Party/FreeRTOS/Source/include/task.h \
  ../Middlewares/Third_Party/FreeRTOS/Source/include/list.h \
- ../Core/Inc/Board_Config.h ../Applacation/Board/LowerBoard.h \
+ ../Core/Inc/Board_Config.h ../Extern/Common/Uart1_Buffer.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h \
  ../Core/Inc/stm32f4xx_hal_conf.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h \
@@ -41,7 +41,9 @@ Extern/FreeRTOS_Task_Manager/Process_Manager.o: \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
- ../TWO_Borad_Connect/Two_Board.h
+ ../Applacation/Board/LowerBoard.h ../TWO_Borad_Connect/Two_Board.h \
+ ../Extern/Classic/Chassis_Wheels.h ../Extern/Classic/Chassis_Math.h \
+ ../Wheel_kinematics/OmniWheel.h ../Wheel_kinematics/WheelKinematics.h
 ../Extern/FreeRTOS_Task_Manager/Process_Manager.h:
 ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h:
 ../Core/Inc/FreeRTOSConfig.h:
@@ -53,7 +55,7 @@ Extern/FreeRTOS_Task_Manager/Process_Manager.o: \
 ../Middlewares/Third_Party/FreeRTOS/Source/include/task.h:
 ../Middlewares/Third_Party/FreeRTOS/Source/include/list.h:
 ../Core/Inc/Board_Config.h:
-../Applacation/Board/LowerBoard.h:
+../Extern/Common/Uart1_Buffer.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
 ../Core/Inc/stm32f4xx_hal_conf.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h:
@@ -84,4 +86,9 @@ Extern/FreeRTOS_Task_Manager/Process_Manager.o: \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
+../Applacation/Board/LowerBoard.h:
 ../TWO_Borad_Connect/Two_Board.h:
+../Extern/Classic/Chassis_Wheels.h:
+../Extern/Classic/Chassis_Math.h:
+../Wheel_kinematics/OmniWheel.h:
+../Wheel_kinematics/WheelKinematics.h:

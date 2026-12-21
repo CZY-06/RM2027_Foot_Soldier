@@ -94,13 +94,15 @@ extern "C" {
 #define FRICTION_READY_STABLE_MS 100U
 #endif
 
+#define FRICTION_SEND_PERIOD_MS 10U    /*!< 摩擦轮常规指令发送间隔，ms。 */
+
 enum { FRICTION_WHEEL_RIGHT = 0, FRICTION_WHEEL_LEFT = 1, FRICTION_WHEEL_COUNT = 2 };
 
 typedef struct
 {
   int16_t RawRPM;               /*!< C620 原始转子 rpm。 */
   int16_t CurrentRaw;           /*!< C620 反馈电流原始值。 */
-  int16_t Output;               /*!< 最近一次发送的电流原始给定。 */
+  int16_t Output;               /*!< 当前控制计算得到的电流原始给定。 */
   uint8_t Temperature;          /*!< 电调温度，℃。 */
   uint8_t ErrorCode;            /*!< C620 状态/错误码。 */
   bool Seen;                    /*!< 上电后收到过反馈。 */
@@ -116,6 +118,7 @@ typedef struct
 bool Friction_Init(CAN_HandleTypeDef *can);
 HAL_StatusTypeDef Friction_ConfigureFilter(CAN_HandleTypeDef *can);
 bool Friction_ParseFeedback(const CAN_RxHeaderTypeDef *header, const uint8_t data[8]);
+bool Friction_SendDue(uint32_t now, bool enable);
 void Friction_Poll(uint32_t now, bool enable);
 bool Friction_IsRunning(void);
 bool Friction_IsReady(void);
