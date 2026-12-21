@@ -1,7 +1,0 @@
-15:36:42 **** Build of configuration Debug for project RM2027_MC02 ****
-make -j18 all 
-makefile:64: *** multiple target patterns.  Stop.
-"make -j18 all" terminated with exit code 2. Build might be incomplete.
-
-15:36:42 Build Failed. 1 errors, 0 warnings. (took 73ms)
-

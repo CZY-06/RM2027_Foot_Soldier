@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<session version="1.0">
-<refactoring comment="Delete resource &apos;RM2027_MC02&apos;" deleteContents="false" description="Delete resource &apos;RM2027_MC02&apos;" element1="/RM2027_MC02" flags="7" id="org.eclipse.ltk.core.refactoring.delete.resources" resources="1" stamp="1797493012656"/>
-</session>

@@ -1,0 +1,10 @@
+# STM32CubeIDE 工作区日志、索引和本地界面状态
+.metadata/
+
+# MC02 的 CubeIDE 构建输出
+/RM2027_MC02/Debug/
+/RM2027_MC02/Release/
+
+# CDT 根据本机编译器环境生成的语言索引配置
+/RM2027_CBorad/.settings/language.settings.xml
+/RM2027_MC02/.settings/language.settings.xml
