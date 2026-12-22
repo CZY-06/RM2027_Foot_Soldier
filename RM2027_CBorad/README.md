@@ -44,16 +44,16 @@ pio run -e cboard_world_lower -e cboard_world_upper
 
 ## 电机驱动
 
-`Motor_Drivers/` 按型号组织。配置实例时从对应的 `*_StructInit()` 和 `*_Init()` 开始，报文格式、配置字段和返回值见[电机驱动接口与多型号调试指南](Motor_Drivers/电机驱动接口与多型号调试指南.md)。
+按实物型号和驱动器固件选择指南。配置实例时从对应的 `*_StructInit()` 和 `*_Init()` 开始。示例使用 CAN1，接入整车时请核对总线和地址。调整量程、方向、减速比或指令限幅前，先核对驱动器实际配置。
 
-| 型号 | 封装范围 | 接口速查 |
+| 型号 | 封装范围 | 接口与调试指南 |
 | --- | --- | --- |
-| M3508 + C620 | 绑定 CAN 句柄与电调 ID，计算反馈 ID、组帧 ID 和电流槽位。当前用于四个底盘轮。 | [M3508 驱动章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#3508多电机调库指南) |
-| M2006 + C610 | 绑定电调地址及组帧槽位。运输拨盘的实测转速处理与 PI 在执行层。 | [M2006 驱动章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#2006多电机调库指南) |
-| GM6020 | 建立本型号的 CAN 实例，计算命令和反馈地址。 | [GM6020 驱动章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#gm6020多电机调库指南) |
-| DM-J4310-2EC | 绑定 CAN_ID、Master ID 与模式，提供 MIT、位置速度、速度和力位混控接口。当前下板 Yaw 使用 MIT。 | [J4310 驱动章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#dm_j4310_2ec多电机调库指南) |
-| DM-J4340-2EC | 提供同类四模式接口。MIT 给定按该驱动器实际的 PMAX、VMAX、TMAX 编码。 | [J4340 驱动章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#dm_j4340_2ec多电机调库指南) |
-| ZDT X42S V2 | 按电机使用的 X 或 Emm 固件分别封装地址、使能、停止、速度、位置和同步命令。 | [X 固件章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#x-固件-zdt_x42s-v2-多电机调库指南) · [Emm 固件章节](Motor_Drivers/电机驱动接口与多型号调试指南.md#emm50-固件-zdt_x42s-v2-多电机调库指南) |
+| M3508 + C620 | 绑定 CAN 句柄与电调 ID，计算反馈 ID、组帧 ID 和电流槽位。当前用于四个底盘轮。 | [M3508 指南](Motor_Drivers/3508多电机调库指南.md) |
+| M2006 + C610 | 绑定电调地址及组帧槽位。运输拨盘的实测转速处理与 PI 在执行层。 | [M2006 指南](Motor_Drivers/2006多电机调库指南.md) |
+| GM6020 | 建立本型号的 CAN 实例，计算命令和反馈地址。 | [GM6020 指南](Motor_Drivers/GM6020多电机调库指南.md) |
+| DM-J4310-2EC | 绑定 CAN_ID、Master ID 与模式，提供 MIT、位置速度、速度和力位混控接口。当前下板 Yaw 使用 MIT。 | [J4310 指南](Motor_Drivers/DM_J4310_2EC多电机调库指南.md) |
+| DM-J4340-2EC | 提供同类四模式接口。MIT 给定按该驱动器实际的 PMAX、VMAX、TMAX 编码。 | [J4340 指南](Motor_Drivers/DM_J4340_2EC多电机调库指南.md) |
+| ZDT X42S V2 | X 固件的速度和位置单位为 0.1 RPM 和 0.1°，Emm5.0 固件使用 RPM 和脉冲数。 | [X 固件指南](Motor_Drivers/X-ZDT_x42S_V2多电机调库指南.md) · [Emm5.0 固件指南](Motor_Drivers/Emm-ZDT_x42S_V2多电机调库指南.md) |
 
 [通用 IMU 库](IMU/IMU采样与航向接口调试指南.md) · [底盘航向接口](Extern/Classic/底盘控制接口参数与调试指南.md) · [BMI088 诊断与航向调试](IMU/IMU采样与航向接口调试指南.md)。
 
